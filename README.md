@@ -7,5 +7,7 @@
 
 Start with `npm run dev` on root dir
 
-All the 'backend code' should go to `src/scripts` -directory. <br> 
-Frontend code, like React components, css files etc. should be organized into logical directories inside `src`.
+All the 'backend code' should go to `src/scripts` -directory. <br> <br>
+Frontend code, like React components, css files etc. should be organized into logical directories inside `src`.<br><br>
+
+Tests and experiments that do not require GUI can be stored into `src/playground`
