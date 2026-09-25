@@ -6,9 +6,9 @@ self.onmessage = async (event: MessageEvent<File>) => {
 
   let sampleCount = 0
   let offset = 0
-  let remainder = ""
+  let remainder = "" // Pop last line of each chunk to handle chunk splitting
 
-  // Two rounds, first round: sample count to form bucket size
+  // Two rounds, first round: counts sample count to form bucket size
   while (offset < file.size) {
     const chunk = file.slice(offset, offset + CHUNK_SIZE)
 
@@ -93,7 +93,7 @@ self.onmessage = async (event: MessageEvent<File>) => {
     offset += CHUNK_SIZE
   }
 
-  // last bucket
+  // last bucket last line (remainder) = last sample (might be without \n)
   if (remainder.trim()) {
     const commaIndex = remainder.indexOf(",")
 
