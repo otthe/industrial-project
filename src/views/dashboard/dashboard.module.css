@@ -22,3 +22,14 @@
     flex-direction: column;
     width: 70vw;
 }
+
+.dashboardRightRow {
+    display: flex;
+    flex-direction: row;
+    height: 25vw;
+}
+
+.temp {
+    background-color: gainsboro;
+    flex: 1;
+}
