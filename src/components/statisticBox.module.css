@@ -1,0 +1,12 @@
+.container {
+    width: 10vw;
+    border: solid 1px;
+    border-radius: 5px;
+    text-align: start;
+    padding: 10px;
+}
+
+h3 {
+    color: black;
+    margin: auto;
+}
