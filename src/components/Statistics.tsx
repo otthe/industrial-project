@@ -1,7 +1,12 @@
 import style from "./statistics.module.css";
 import StatisticBox from "./StatisticBox";
+import type { SensorOverview } from "../types";
 
-export default function Statistics() {
+interface StatisticsProps {
+    data: SensorOverview
+}
+
+export default function Statistics({data}: StatisticsProps) {
     return(
         <div className={style.container}>
             <h2>Statistics</h2>
