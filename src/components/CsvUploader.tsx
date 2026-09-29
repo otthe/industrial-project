@@ -13,6 +13,10 @@ export default function CsvUploader({ onDataLoaded }: CsvUploaderProps) {
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState(0)
 
+  // for time measurements
+  const startTimeRef = useRef<number | null>(null)
+  const [loadTime, setLoadTime] = useState<number | null>(null)
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
 
@@ -22,6 +26,9 @@ export default function CsvUploader({ onDataLoaded }: CsvUploaderProps) {
 
     setLoading(true)
     setProgress(0)
+    setLoadTime(null)
+
+    startTimeRef.current = performance.now()
 
     workerRef.current?.terminate()
 
@@ -43,6 +50,15 @@ export default function CsvUploader({ onDataLoaded }: CsvUploaderProps) {
       }
 
       if (message.type === "complete") {
+
+        const elapsed = performance.now() - startTimeRef.current!
+
+        setLoadTime(elapsed)
+
+        console.log(
+          `CSV loaded in ${(elapsed / 1000).toFixed(2)}s`,
+        )
+
         onDataLoaded(message.data)
 
         setProgress(1)
@@ -97,6 +113,13 @@ export default function CsvUploader({ onDataLoaded }: CsvUploaderProps) {
           <LinearProgress variant="determinate" value={progress * 100} />
         </Box>
       )}
+
+      {loadTime !== null && (
+        <Typography variant="body2" sx={{ mt: 1 }}>
+          Loaded in {(loadTime / 1000).toFixed(2)}s
+        </Typography>
+      )}
+
     </Box>
   )
 }
