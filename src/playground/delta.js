@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 function processLines(text, remainder, onLine) {
     let start = 0;
 
@@ -28,6 +30,11 @@ function processLines(text, remainder, onLine) {
 
 // todo: on the new format, this also has to support the indexing
 function parseSample(line) {
+    // Remove trailing \r from Windows \r\n line endings
+    if (line.charCodeAt(line.length - 1) === 13) {
+        line = line.slice(0, -1);
+    }
+
     const comma = line.indexOf(",");
 
     if (comma <= 0 || comma === line.length - 1) {
@@ -56,6 +63,7 @@ function parseSample(line) {
         const code = line.charCodeAt(i);
 
         if (code < 48 || code > 57) {
+            console.log("null line: " + line);
             return null;
         }
 
@@ -64,22 +72,40 @@ function parseSample(line) {
 
     return [ch1, ch2];
 }
-const text = "23423,3453\n345,34534\n567,34534\n\n";
+const text = "23423,3453\n345,34534\n567,34534\n345,-543";
 let sampleCount = 0;
 
-const startTime = performance.now();
+// const startTime = performance.now();
 
-const result = processLines(text, "", (line) => {
+// const result = processLines(text, "", (line) => {
+//     if (line.trim().length > 0) {
+//         sampleCount++;
+//         console.log(line);
+//         console.log(line.length);
+//         console.log(parseSample(line));
+//     }
+// });
+// // data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv
+// const endTime = performance.now()
+
+//console.log(result);
+//console.log("SAMPLE COUNT: " + sampleCount);
+
+//console.log(`Call to doSomething took ${endTime - startTime} milliseconds`);
+
+const file = fs.readFileSync(
+    "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv",
+    "utf8"
+  );
+  
+processLines(file, "", (line) => {
+    //parseSample(line);
     if (line.trim().length > 0) {
         sampleCount++;
         console.log(line);
         console.log(line.length);
+        console.log(parseSample(line));
     }
-});
+})
 
-const endTime = performance.now()
-
-console.log(result);
-console.log("SAMPLE COUNT: " + sampleCount);
-
-console.log(`Call to doSomething took ${endTime - startTime} milliseconds`);
+//console.log(file);
