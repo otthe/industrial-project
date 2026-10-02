@@ -50,8 +50,11 @@ function processSample(line, index) {
     }
 }
 
+const smallCsv="../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+const largeCsv="../../data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
+
 const file = fs.readFileSync(
-    "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv",
+    largeCsv,
     "utf8"
   );
   

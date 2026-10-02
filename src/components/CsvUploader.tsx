@@ -33,7 +33,8 @@ export default function CsvUploader({ onDataLoaded }: CsvUploaderProps) {
     workerRef.current?.terminate()
 
     const worker = new Worker(
-      new URL("../workers/testParser.worker.ts", import.meta.url),
+        //new URL("../workers/csvParser.worker.ts", import.meta.url),
+        new URL("../workers/testParser.worker.ts", import.meta.url),
       {
         type: "module",
       },
