@@ -41,43 +41,6 @@ function processLines(
   return text.slice(start)
 }
 
-// function parseSample(line: string): [number, number] | null {
-//   // Avoid trim() unless necessary.
-//   // Handle CRLF by removing the trailing \r.
-//   if (line.length === 0) {
-//     return null
-//   }
-
-//   if (line.charCodeAt(0) === 13) {
-//     return null
-//   }
-
-//   let end = line.length
-
-//   if (line.charCodeAt(end - 1) === 13) {
-//     end--
-//   }
-
-//   if (end === 0) {
-//     return null
-//   }
-
-//   const comma = line.indexOf(",")
-
-//   if (comma === -1 || comma >= end) {
-//     return null
-//   }
-
-//   const ch1 = Number(line.slice(0, comma))
-//   const ch2 = Number(line.slice(comma + 1, end))
-
-//   if (!Number.isInteger(ch1) || !Number.isInteger(ch2)) {
-//     return null
-//   }
-
-//   return [ch1, ch2]
-// }
-
 function parseSample(line: string): [number, number] | null {
     const comma = line.indexOf(",");
 
