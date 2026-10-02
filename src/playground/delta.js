@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { parseSample, processLines } from "./string.js";
 import { SpikeDetector } from "./SpikeDetector.js";
+import { SignalSimplifier } from "./SignalSimplifier.js";
 
 const text = "23423,3453\n345,34534\n567,34534\n345,-543";
 let sampleCount = 0; // sample size of the original file
@@ -12,11 +13,14 @@ const importantSamples = [];
 //console.log(`Call to doSomething took ${endTime - startTime} milliseconds`);
 
 const detector = new SpikeDetector({
-    windowSize: 50,
-    threshold: 20,
-    minSpikeSamples: 3,
+    backgroundAlpha: 0.001,
+    threshold: 100,
+    minSpikeSamples: 10,
 });
 
+const simplifier = new SignalSimplifier({
+    tolerance: 2,
+});
 
 function processSample(line, index) {
     const sample = parseSample(line);
@@ -29,8 +33,20 @@ function processSample(line, index) {
     // Decide whether this point is important
     const important = detector.isImportant(ch1, ch2);
 
+    // if (important) {
+    //     importantSamples.push([index, ch1, ch2]);
+    // }
+
     if (important) {
-        importantSamples.push([index, ch1, ch2]);
+        const simplified = simplifier.addPoint(
+            index,
+            ch1,
+            ch2
+        );
+
+        if (simplified !== null) {
+            importantSamples.push(simplified);
+        }
     }
 }
 
@@ -46,6 +62,32 @@ processLines(file, "", (line) => {
         sampleCount++;
     }
 })
+
+importantSamples.push(...simplifier.flush());
+
+console.log("SAMPLE COUNT: " + sampleCount);
+console.log("IMPORTANT: " + importantSamples.length);
+
+const output = importantSamples
+    .map(([index, ch1, ch2]) => `${index},${ch1},${ch2}`)
+    .join("\n");
+
+fs.writeFileSync(
+    "../../data/important-samples.csv",
+    output,
+    "utf8"
+);
+
+const output2 = importantSamples
+    .map(([index, ch1, ch2]) => `${ch1},${ch2}`)
+    .join("\n");
+
+fs.writeFileSync(
+    "../../data/important-samples-no-index.csv",
+    output2,
+    "utf8"
+);
+
 
 //console.log("SAMPLE COUNT: " + sampleCount);
 //console.log(file);
