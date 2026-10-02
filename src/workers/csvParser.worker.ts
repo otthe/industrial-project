@@ -41,41 +41,75 @@ function processLines(
   return text.slice(start)
 }
 
+// function parseSample(line: string): [number, number] | null {
+//   // Avoid trim() unless necessary.
+//   // Handle CRLF by removing the trailing \r.
+//   if (line.length === 0) {
+//     return null
+//   }
+
+//   if (line.charCodeAt(0) === 13) {
+//     return null
+//   }
+
+//   let end = line.length
+
+//   if (line.charCodeAt(end - 1) === 13) {
+//     end--
+//   }
+
+//   if (end === 0) {
+//     return null
+//   }
+
+//   const comma = line.indexOf(",")
+
+//   if (comma === -1 || comma >= end) {
+//     return null
+//   }
+
+//   const ch1 = Number(line.slice(0, comma))
+//   const ch2 = Number(line.slice(comma + 1, end))
+
+//   if (!Number.isInteger(ch1) || !Number.isInteger(ch2)) {
+//     return null
+//   }
+
+//   return [ch1, ch2]
+// }
+
 function parseSample(line: string): [number, number] | null {
-  // Avoid trim() unless necessary.
-  // Handle CRLF by removing the trailing \r.
-  if (line.length === 0) {
-    return null
-  }
+    const comma = line.indexOf(",");
 
-  if (line.charCodeAt(0) === 13) {
-    return null
-  }
+    if (comma <= 0 || comma === line.length - 1) {
+        return null;
+    }
 
-  let end = line.length
+    let ch1 = 0;
 
-  if (line.charCodeAt(end - 1) === 13) {
-    end--
-  }
+    for (let i = 0; i < comma; i++) {
+        const code = line.charCodeAt(i);
 
-  if (end === 0) {
-    return null
-  }
+        if (code < 48 || code > 57) {
+            return null;
+        }
 
-  const comma = line.indexOf(",")
+        ch1 = ch1 * 10 + (code - 48);
+    }
 
-  if (comma === -1 || comma >= end) {
-    return null
-  }
+    let ch2 = 0;
 
-  const ch1 = Number(line.slice(0, comma))
-  const ch2 = Number(line.slice(comma + 1, end))
+    for (let i = comma + 1; i < line.length; i++) {
+        const code = line.charCodeAt(i);
 
-  if (!Number.isInteger(ch1) || !Number.isInteger(ch2)) {
-    return null
-  }
+        if (code < 48 || code > 57) {
+            return null;
+        }
 
-  return [ch1, ch2]
+        ch2 = ch2 * 10 + (code - 48);
+    }
+
+    return [ch1, ch2];
 }
 
 self.onmessage = async (event: MessageEvent<File>) => {
