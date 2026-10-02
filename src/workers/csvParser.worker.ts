@@ -42,6 +42,12 @@ function processLines(
 }
 
 function parseSample(line: string): [number, number] | null {
+    // Remove trailing \r from Windows \r\n line endings
+    // THIS ADDS SOME OVERHEAD TO THE ORIGINAL ONE!
+    if (line.charCodeAt(line.length - 1) === 13) {
+        line = line.slice(0, -1);
+    }
+
     const comma = line.indexOf(",");
 
     if (comma <= 0 || comma === line.length - 1) {
