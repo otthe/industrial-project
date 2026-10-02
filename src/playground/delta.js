@@ -26,40 +26,44 @@ function processLines(text, remainder, onLine) {
     return text.slice(start);
 }
 
+// todo: on the new format, this also has to support the indexing
 function parseSample(line) {
-    if (line.length === 0) {
-        return null;
-    }
-
-    if (line.charCodeAt(0) === 13) {
-        return null;
-    }
-
-    let end = line.length;
-
-    if (line.charCodeAt(end - 1) === 13) {
-        end--;
-    }
-
-    if (end === 0) {
-        return null;
-    }
-
     const comma = line.indexOf(",");
-    if (comma === -1 || comma >= end) {
+
+    if (comma <= 0 || comma === line.length - 1) {
         return null;
     }
 
-    const ch1 = Number(line.slice(0, comma));
-    const ch2 = Number(line.slice(comma + 1, end));
+    let ch1 = 0;
 
-    if (!Number.isInteger(ch1) || !Number.isInteger(ch2)) {
-        return null;
+    // CHARCODE -> CHAR
+    // 48 = 0 
+    // 57 = 9
+
+    for (let i = 0; i < comma; i++) {
+        const code = line.charCodeAt(i);
+
+        if (code < 48 || code > 57) {
+            return null;
+        }
+
+        ch1 = ch1 * 10 + (code - 48);
+    }
+
+    let ch2 = 0;
+
+    for (let i = comma + 1; i < line.length; i++) {
+        const code = line.charCodeAt(i);
+
+        if (code < 48 || code > 57) {
+            return null;
+        }
+
+        ch2 = ch2 * 10 + (code - 48);
     }
 
     return [ch1, ch2];
 }
-
 const text = "23423,3453\n345,34534\n567,34534\n\n";
 let sampleCount = 0;
 
