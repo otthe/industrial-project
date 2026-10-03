@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { parseSample, processLines } from "./string.js";
+import { parseSample, processLines } from "../string.js";
 import { SpikeDetector } from "./SpikeDetector.js";
 import { SignalSimplifier } from "./SignalSimplifier.js";
 

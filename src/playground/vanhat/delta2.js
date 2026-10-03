@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { once } from "node:events";
 import readline from "node:readline";
 
-import { parseSample } from "./string.js";
+import { parseSample } from "../string.js";
 import { SpikeDetector } from "./SpikeDetector.js";
 import { SignalSimplifier } from "./SignalSimplifier.js";
 

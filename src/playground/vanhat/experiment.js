@@ -3,12 +3,13 @@ import { once } from "node:events";
 import readline from "node:readline";
 
 import { parseSample } from "./string.js";
-import { SpikeDetector } from "./SpikeDetector3.js";
-import { SignalSimplifier } from "./SignalSimplifier.js";
+import { SpikeDetector } from "./vanhat/SpikeDetector3.js";
+import { SignalSimplifier } from "./vanhat/SignalSimplifier.js";
 
 // const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
-const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
+// const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
+const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 const outputCsv = "../../data/important-samples.csv";
   
 const input = fs.createReadStream(csvFile, {
@@ -77,6 +78,9 @@ let ch2Last=null;
 const CH1_THRESHOLD = 8;
 const CH2_THRESHOLD = 8;
 
+const CH1_RANGES = Array(30).fill(0);
+const CH2_RANGES = Array(30).fill(0);
+
 for await (const line of rl) {
     if (line.length === 0) continue;
 
@@ -94,26 +98,24 @@ for await (const line of rl) {
     switch (type) {
         case "SAVE":
             saveIndex++;
-            await writeSample([sampleIndex, ch1, ch2]);
+            //await writeSample([sampleIndex, ch1, ch2]);
             break;
         case "SKIP":
             skipIndex++;
             break;
     }
 
+    //todo limit to 0
+    const ch1Range = Math.max(0, Math.floor(ch1/100)); 
+    const ch2Range = Math.max(0, Math.floor(ch2/100));
+
+    CH1_RANGES[ch1Range]++;
+    CH2_RANGES[ch2Range]++;
+
     ch1Last = ch1;
     ch2Last = ch2;
     sampleIndex++;
 }
-
-await Promise.all([
-    new Promise((resolve, reject) => {
-      output.end((error) => {
-        if (error) reject(error);
-        else resolve();
-      });
-    }),
-  ]);
 
 const elapsed = (Date.now() - startTime) / 1000;
 
@@ -122,11 +124,11 @@ console.log("sample count: " + sampleIndex);
 console.log("save: " + saveIndex);
 console.log("skip: " + skipIndex);
 
-
-
+console.log("--------------- CH1 RANGES: ---------------");
+console.table(CH1_RANGES);
+console.log("--------------- CH2 RANGES: ---------------");
+console.table(CH2_RANGES);
   
-  
-
 
 // console.log("\nDetector statistics:");
 // console.log("normal:", normalCount);
