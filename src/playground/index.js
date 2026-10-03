@@ -7,7 +7,7 @@ import { diff, isImportant } from "./math.js";
 
 // const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
-// const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
+//const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
 const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 const outputCsv = "../../data/important-samples.csv";
 
@@ -97,6 +97,13 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     const ch1Background = getMostCommonRange(ch1Ranges);
     const ch2Background = getMostCommonRange(ch2Ranges);
 
+    // calculate avg baseline
+    let ch1BaselineSum = 0;
+    let ch1BaselineCount = 0;
+    
+    let ch2BaselineSum = 0;
+    let ch2BaselineCount = 0;
+
     // stats
     let sampleIndex = 0;
     let samplesWritten = 0;
@@ -117,15 +124,6 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
             bufferStart = (bufferStart + 1) % PRE_PEAK_SAMPLES;
         }
     }
-
-    function getBufferedSamples() {
-        const samples = new Array(bufferSize);
-        for (let i = 0; i < bufferSize; i++) {
-            samples[i] = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
-        }
-        return samples;
-    }
-
     // peak detection
     let inEvent = false;
     
@@ -207,9 +205,9 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
             if (fallingCount >= FALLING_SAMPLES_REQUIRED) {
                 //console.log(`Peak around index ${peakIndex}: CH1=${peakCh1}, CH2=${peakCh2}`);
         
-                const bufferedSamples = getBufferedSamples();
-        
-                for (const bufferedSample of bufferedSamples) {
+                for (let i = 0; i < bufferSize; i++) {
+                    const bufferedSample = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
+                
                     await writeSample(bufferedSample, output);
                     samplesWritten++;
                 }
@@ -234,6 +232,13 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 bufferStart = 0;
                 bufferSize = 0;
             }
+
+            //baseline calculation step
+            ch1BaselineSum += ch1;
+            ch1BaselineCount++;
+        
+            ch2BaselineSum += ch2;
+            ch2BaselineCount++;
         }
 
         // if (important) {
@@ -250,6 +255,12 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     console.log(`Samples total: ${sampleIndex}`);
     console.log(`Samples written: ${samplesWritten}`);
     console.log(`Reduction: ${reduction.toFixed(2)}%`);
+
+    const ch1Baseline = ch1BaselineCount > 0 ? Math.round(ch1BaselineSum / ch1BaselineCount) : null;
+    const ch2Baseline = ch2BaselineCount > 0 ? Math.round(ch2BaselineSum / ch2BaselineCount) : null;
+
+    console.log("CH1 baseline:", ch1Baseline);
+    console.log("CH2 baseline:", ch2Baseline);
 }
 
 const [sampleCount, ch1Ranges, ch2Ranges] = await firstPass();
