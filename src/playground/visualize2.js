@@ -31,8 +31,8 @@ if (startIndex >= endIndex) {
     process.exit(1);
 }
 
-const WIDTH = 1600;
-const HEIGHT = 900;
+const WIDTH = 20000; //1600
+const HEIGHT = 300; //900
 
 const chartCanvas = new ChartJSNodeCanvas({
     width: WIDTH,
