@@ -1,9 +1,6 @@
 import fs from "node:fs";
-import { once } from "node:events";
-import readline from "node:readline";
 import { parseSample } from "./string.js";
 import { createReader, writeSample } from "./file.js";
-import { diff, isImportant } from "./math.js";
 
 // const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
@@ -263,33 +260,29 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     console.log("CH2 baseline:", ch2Baseline);
 }
 
+function time(start) {
+    return (Date.now() - start) / 1000;
+}
+
+const startTotal = Date.now();
+const startFirstPass = Date.now();
+
 const [sampleCount, ch1Ranges, ch2Ranges] = await firstPass();
+
+const elapsedFirstPass = time(startFirstPass);
+const startSecondPass = Date.now();
 
 await secondPass(sampleCount, ch1Ranges, ch2Ranges);
 
-console.log("ch1 ranges.........");
-console.table(ch1Ranges);
-console.log("ch2 ranges.........");
-console.table(ch2Ranges);
+const elapsedSecondPass = time(startSecondPass);
+const elapsedTotal = time(startTotal);
+// console.log("ch1 ranges.........");
+// console.table(ch1Ranges);
+// console.log("ch2 ranges.........");
+// console.table(ch2Ranges);
 
-// const elapsed = (Date.now() - startTime) / 1000;
+console.log("Analyzing took: " + elapsedFirstPass + " s");
+console.log("Compressing took: " + elapsedSecondPass + " s");
+console.log("Total time: " + elapsedTotal + " s");
 
-// console.log("time: " + elapsed);
-// console.log("sample count: " + sampleIndex);
-// console.log("save: " + saveIndex);
-// console.log("skip: " + skipIndex);
 
-// console.log("--------------- CH1 RANGES: ---------------");
-// console.table(CH1_RANGES);
-// console.log("--------------- CH2 RANGES: ---------------");
-// console.table(CH2_RANGES);
-  
-
-// console.log("\nDetector statistics:");
-// console.log("normal:", normalCount);
-// console.log("candidate:", candidateCount);
-// console.log("spike-start:", spikeStartCount);
-// console.log("spike:", spikeCount);
-// console.log("spike-end:", spikeEndCount);
-
-//const remaining = simplifier.flush();
