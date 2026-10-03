@@ -26,11 +26,6 @@ const simplifier = new SignalSimplifier({
   tolerance: 2,
 });
 
-// keep n preceading samples in memory via rolling buffer
-const preSpikeBuffer = [];
-const PRE_SPIKE_BUFFER_SIZE =
-  detector.minSpikeSamples + 1;
-
 const input = fs.createReadStream(csvFile, {
   encoding: "utf8",
   highWaterMark: 1024 * 1024,
@@ -64,7 +59,6 @@ async function writeSample(sample) {
   deltaSampleCount++;
 }
 
-
 for await (const line of rl) {
   if (line.length === 0) continue;
 
@@ -73,14 +67,6 @@ for await (const line of rl) {
   if (sample === null) continue;
 
   const [ch1, ch2] = sample;
-
-  // todo: look for more efficient solutions
-  const current = [sampleCount, ch1, ch2];
-  // Retain recent samples, including normal ones.
-  preSpikeBuffer.push(current);
-  if (preSpikeBuffer.length > PRE_SPIKE_BUFFER_SIZE) {
-    preSpikeBuffer.shift();
-  }
 
   const important = detector.isImportant(ch1, ch2);
 
