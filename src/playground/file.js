@@ -14,7 +14,7 @@ export function createReader(csvFile) {
     });
 }
 
-export async function writeSample(sample) {
+export async function writeSample(sample, output) {
     const [index, ch1, ch2] = sample;
     const line = `${index},${ch1},${ch2}\n`;
     const ok1 = output.write(line);
