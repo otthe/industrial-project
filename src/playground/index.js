@@ -13,8 +13,15 @@ const outputCsv = "../../data/important-samples.csv";
 
 // you can think of this as precision
 const RANGE_SIZE = 100;
+
 // NUM_RANGES * RANGE_SIZE should be larger than max sensor value!
-const NUM_RANGES = 100; 
+const NUM_RANGES = 100;
+
+// how many samples should the buffer hold?
+const PRE_PEAK_SAMPLES = 1000;
+
+// is the peak over?
+const FALLING_SAMPLES_REQUIRED = 5;
 
 async function firstPass() {
     const ch1Ranges = Array(NUM_RANGES).fill(0);
@@ -40,7 +47,7 @@ async function firstPass() {
         const ch1Range = Math.max(0,Math.floor(ch1 / RANGE_SIZE));
         const ch2Range = Math.max(0,Math.floor(ch2 / RANGE_SIZE));
 
-        // Don't go outside our arrays
+        // prevent array overflow
         if (ch1Range < ch1Ranges.length) {
             ch1Ranges[ch1Range]++;
         }
@@ -90,11 +97,52 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     const ch1Background = getMostCommonRange(ch1Ranges);
     const ch2Background = getMostCommonRange(ch2Ranges);
 
+    // stats
     let sampleIndex = 0;
+    let samplesWritten = 0;
 
+    // ring buffer
+    const buffer = new Array(PRE_PEAK_SAMPLES);
+    let bufferStart = 0;
+    let bufferSize = 0;
+
+    function addToBuffer(sample) {
+        const position = (bufferStart + bufferSize) % PRE_PEAK_SAMPLES;
+    
+        buffer[position] = sample;
+    
+        if (bufferSize < PRE_PEAK_SAMPLES) {
+            bufferSize++;
+        } else {
+            bufferStart = (bufferStart + 1) % PRE_PEAK_SAMPLES;
+        }
+    }
+
+    function getBufferedSamples() {
+        const samples = new Array(bufferSize);
+        for (let i = 0; i < bufferSize; i++) {
+            samples[i] = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
+        }
+        return samples;
+    }
+
+    // peak detection
+    let inEvent = false;
+    
+    let peakCh1 = -Infinity;
+    let peakCh2 = -Infinity;
+    let peakIndex = -1;
+
+    let previousCh1 = null;
+    let previousCh2 = null;
+
+    let fallingCount = 0;
+
+    // file management
     const rl = createReader(csvFile);
     const output = fs.createWriteStream(outputCsv, {encoding: "utf8"});
 
+    // iterate
     for await (const line of rl) {
         if (line.length === 0) {
             continue;
@@ -115,11 +163,93 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
         const important = ch1Interesting || ch2Interesting;
 
         if (important) {
-            await writeSample([sampleIndex, ch1, ch2], output);
+            // Event has just started
+            if (!inEvent) {
+                inEvent = true;
+        
+                peakCh1 = ch1;
+                peakCh2 = ch2;
+                peakIndex = sampleIndex;
+        
+                fallingCount = 0;
+            }
+        
+            // Track the highest value seen during the event
+            if (ch1 > peakCh1 || ch2 > peakCh2) {
+                if (ch1 > peakCh1) {
+                    peakCh1 = ch1;
+                }
+        
+                if (ch2 > peakCh2) {
+                    peakCh2 = ch2;
+                }
+        
+                peakIndex = sampleIndex;
+        
+                fallingCount = 0;
+            }
+        
+            // Add the sample to the rolling buffer
+            addToBuffer([sampleIndex, ch1, ch2]);
+        
+            // Detect whether both channels are moving downward
+            const ch1Falling = previousCh1 !== null && ch1 < previousCh1;
+        
+            const ch2Falling = previousCh2 !== null && ch2 < previousCh2;
+        
+            if (ch1Falling || ch2Falling) {
+                fallingCount++;
+            } else {
+                fallingCount = 0;
+            }
+        
+            // Peak is considered confirmed after several falling samples
+            if (fallingCount >= FALLING_SAMPLES_REQUIRED) {
+                //console.log(`Peak around index ${peakIndex}: CH1=${peakCh1}, CH2=${peakCh2}`);
+        
+                const bufferedSamples = getBufferedSamples();
+        
+                for (const bufferedSample of bufferedSamples) {
+                    await writeSample(bufferedSample, output);
+                    samplesWritten++;
+                }
+        
+                bufferStart = 0;
+                bufferSize = 0;
+        
+                // We don't necessarily end the event here.
+                // We continue watching until it returns to baseline.
+                fallingCount = 0;
+            }
+        } else {
+            // Signal is back at baseline
+            if (inEvent) {
+                inEvent = false;
+        
+                peakCh1 = -Infinity;
+                peakCh2 = -Infinity;
+                peakIndex = -1;
+                fallingCount = 0;
+        
+                bufferStart = 0;
+                bufferSize = 0;
+            }
         }
 
+        // if (important) {
+        //     await writeSample([sampleIndex, ch1, ch2], output);
+        //     samplesWritten++;
+        // }
+
+        previousCh1 = ch1;
+        previousCh2 = ch2;
         sampleIndex++;
     }
+
+    const reduction = 100 * (1 - samplesWritten / sampleIndex);
+    console.log(`Samples total: ${sampleIndex}`);
+    console.log(`Samples written: ${samplesWritten}`);
+    console.log(`Reduction: ${reduction.toFixed(2)}%`);
 }
 
 const [sampleCount, ch1Ranges, ch2Ranges] = await firstPass();

@@ -1,6 +1,6 @@
 
 const CHUNK_SIZE = 16 * 1024 * 1024;
-const BUCKET_COUNT = 100;//65_536/2;
+const BUCKET_COUNT = 65_536/1;
 
 type SparseSample = [index: number, ch1: number, ch2: number];
 
