@@ -16,43 +16,58 @@ const outputCsv = "../../data/important-samples.csv";
 //     minSpikeSamples: 10,
 // });
 
-//v2
+//v3
 // const detector = new SpikeDetector({
-//     baselineAlpha: 0.002,
-//     noiseAlpha: 0.01,
+//     startThreshold: 5,
+//     endThreshold: 2,
 
-//     startZ: 5,
-//     endZ: 2.5,
-
-//     minDeviation: 10,
-
-//     minSpikeSamples: 3,
-//     minNormalSamples: 3,
-
-//     maxCandidateSamples: 20,
-
-//     spikeBaselineAlpha: 0.0001,
-
-//     mode: "weighted",
-
-//     sensor1Weight: 1,
-//     sensor2Weight: 1,
+//     minSpikeSamples: 10,
+//     minNormalSamples: 10,
 // });
 
-//v3
-const detector = new SpikeDetector({
-    sampleRate: 50_000,
+class Detector {
+    constructor(threshold1, threshold2) {
+        this.threshold1=threshold1;
+        this.threshold2=threshold2;
+        this.lastCh1=null;
+        this.lastCh2=null;
 
-    fastTimeMs: 0.5,
-    baselineTimeMs: 200,
+        this.sampleCount=0;
+    }
+    
+    diff(a,b) {
+        return Math.abs(a - b);
+    } 
 
-    startThreshold: 3,
-    endThreshold: 1.5,
+    process(ch1, ch2) {
+        if (this.lastCh1 !== null) {
+            const d = this.diff(ch1, this.lastCh1);
+            if (d >= this.threshold1) {
+                
+            }
+        }
 
-    minSpikeDurationMs: 0.5,
-    minNormalDurationMs: 0.5,
+        if (this.lastCh2 !== null) {
+            const d = this.diff(ch2, this.lastCh2);
+        }
 
-    warmupMs: 10,
+        //if ch > last ch ---> 
+
+        this.lastCh1=ch1;
+        this.lastCh2=ch2;
+
+        this.sampleCount++;
+    }
+
+    getState() {
+        return {
+            sampleCount: this.sampleCount,
+        }
+    }
+}
+
+const detector = new Detector({
+
 });
 
 const simplifier = new SignalSimplifier({

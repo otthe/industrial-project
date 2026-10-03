@@ -10,7 +10,7 @@ function getLine(lineNumber) {
   return lines[lineNumber];
 }
 
-const index = 3504675;
+const index = 2838415;
 const before = 15;
 const after = 15;
 

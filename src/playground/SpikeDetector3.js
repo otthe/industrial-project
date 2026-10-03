@@ -1,60 +1,21 @@
 export class SpikeDetector {
     constructor({
-        sampleRate = 50_000,
+        startThreshold = 5,
+        endThreshold = 2,
 
-        // Fast smoothing.
-        fastTimeMs = 0.5,
-
-        // Slow background tracking.
-        baselineTimeMs = 200,
-
-        // Start/end hysteresis.
-        startThreshold = 3,
-        endThreshold = 1.5,
-
-        // Persistence.
-        minSpikeDurationMs = 0.5,
-        minNormalDurationMs = 0.5,
-
-        warmupMs = 10,
+        minSpikeSamples = 10,
+        minNormalSamples = 10,
     } = {}) {
-        this.sampleRate = sampleRate;
-
-        const dt = 1 / sampleRate;
-
-        this.fastAlpha =
-            1 - Math.exp(-dt / (fastTimeMs / 1000));
-
-        this.baselineAlpha =
-            1 - Math.exp(-dt / (baselineTimeMs / 1000));
-
-        this.minSpikeSamples = Math.max(
-            1,
-            Math.ceil(sampleRate * minSpikeDurationMs / 1000)
-        );
-
-        this.minNormalSamples = Math.max(
-            1,
-            Math.ceil(sampleRate * minNormalDurationMs / 1000)
-        );
-
-        this.warmupSamples = Math.max(
-            1,
-            Math.ceil(sampleRate * warmupMs / 1000)
-        );
-
         this.startThreshold = startThreshold;
         this.endThreshold = endThreshold;
 
+        this.minSpikeSamples = minSpikeSamples;
+        this.minNormalSamples = minNormalSamples;
+
         this.state = "normal";
 
-        this.sampleIndex = 0;
-
-        this.fast1 = 0;
-        this.fast2 = 0;
-
-        this.baseline1 = 0;
-        this.baseline2 = 0;
+        this.prev1 = 0;
+        this.prev2 = 0;
 
         this.initialized = false;
 
@@ -62,84 +23,45 @@ export class SpikeDetector {
         this.normalCount = 0;
         this.spikeCount = 0;
 
-        this.lastDeviation1 = 0;
-        this.lastDeviation2 = 0;
-        this.lastScore = 0;
+        this.delta1 = 0;
+        this.delta2 = 0;
+        this.delta = 0;
+
+        this.sampleIndex = 0;
     }
 
     process(ch1, ch2) {
         this.sampleIndex++;
 
-        // First sample.
         if (!this.initialized) {
-            this.fast1 = ch1;
-            this.fast2 = ch2;
-
-            this.baseline1 = ch1;
-            this.baseline2 = ch2;
-
+            this.prev1 = ch1;
+            this.prev2 = ch2;
             this.initialized = true;
 
             return "normal";
         }
 
-        // ----------------------------------------------------------
-        // Fast smoothing
-        // ----------------------------------------------------------
+        // Difference from immediately previous sample.
+        this.delta1 = Math.abs(ch1 - this.prev1);
+        this.delta2 = Math.abs(ch2 - this.prev2);
 
-        this.fast1 +=
-            this.fastAlpha * (ch1 - this.fast1);
-
-        this.fast2 +=
-            this.fastAlpha * (ch2 - this.fast2);
-
-        // ----------------------------------------------------------
-        // Deviation from background
-        // ----------------------------------------------------------
-
-        const deviation1 =
-            Math.abs(this.fast1 - this.baseline1);
-
-        const deviation2 =
-            Math.abs(this.fast2 - this.baseline2);
-
-        // Either channel can trigger the event.
-        const score = Math.max(
-            deviation1,
-            deviation2
+        // Use whichever channel changed more.
+        this.delta = Math.max(
+            this.delta1,
+            this.delta2
         );
 
-        this.lastDeviation1 = deviation1;
-        this.lastDeviation2 = deviation2;
-        this.lastScore = score;
+        this.prev1 = ch1;
+        this.prev2 = ch2;
 
-        // ----------------------------------------------------------
-        // Warmup
-        // ----------------------------------------------------------
-
-        if (this.sampleIndex <= this.warmupSamples) {
-            this.baseline1 = this.fast1;
-            this.baseline2 = this.fast2;
-
-            return "normal";
-        }
-
-        // ----------------------------------------------------------
+        // --------------------------------------------------
         // NORMAL
-        // ----------------------------------------------------------
+        // --------------------------------------------------
 
         if (this.state === "normal") {
+            this.normalCount = 0;
 
-            // Slowly follow the background.
-            this.baseline1 +=
-                this.baselineAlpha *
-                (this.fast1 - this.baseline1);
-
-            this.baseline2 +=
-                this.baselineAlpha *
-                (this.fast2 - this.baseline2);
-
-            if (score >= this.startThreshold) {
+            if (this.delta >= this.startThreshold) {
                 this.state = "candidate";
                 this.candidateCount = 1;
 
@@ -149,13 +71,13 @@ export class SpikeDetector {
             return "normal";
         }
 
-        // ----------------------------------------------------------
+        // --------------------------------------------------
         // CANDIDATE
-        // ----------------------------------------------------------
+        // --------------------------------------------------
 
         if (this.state === "candidate") {
 
-            if (score >= this.startThreshold) {
+            if (this.delta >= this.startThreshold) {
                 this.candidateCount++;
 
                 if (
@@ -171,20 +93,20 @@ export class SpikeDetector {
                 return "candidate";
             }
 
-            // Failed to maintain the threshold.
+            // Didn't last long enough.
             this.state = "normal";
             this.candidateCount = 0;
 
             return "normal";
         }
 
-        // ----------------------------------------------------------
+        // --------------------------------------------------
         // SPIKE
-        // ----------------------------------------------------------
+        // --------------------------------------------------
 
         if (this.state === "spike") {
 
-            if (score <= this.endThreshold) {
+            if (this.delta <= this.endThreshold) {
                 this.state = "ending";
                 this.normalCount = 1;
 
@@ -196,13 +118,13 @@ export class SpikeDetector {
             return "spike";
         }
 
-        // ----------------------------------------------------------
+        // --------------------------------------------------
         // ENDING
-        // ----------------------------------------------------------
+        // --------------------------------------------------
 
         if (this.state === "ending") {
 
-            if (score <= this.endThreshold) {
+            if (this.delta <= this.endThreshold) {
                 this.normalCount++;
 
                 if (
@@ -211,16 +133,13 @@ export class SpikeDetector {
                 ) {
                     this.state = "normal";
 
-                    this.baseline1 = this.fast1;
-                    this.baseline2 = this.fast2;
-
                     return "spike-end";
                 }
 
                 return "spike";
             }
 
-            // Signal went back above threshold.
+            // Signal became active again.
             this.state = "spike";
             this.normalCount = 0;
             this.spikeCount++;
@@ -236,16 +155,12 @@ export class SpikeDetector {
             state: this.state,
             sampleIndex: this.sampleIndex,
 
-            fast1: this.fast1,
-            fast2: this.fast2,
+            prev1: this.prev1,
+            prev2: this.prev2,
 
-            baseline1: this.baseline1,
-            baseline2: this.baseline2,
-
-            deviation1: this.lastDeviation1,
-            deviation2: this.lastDeviation2,
-
-            score: this.lastScore,
+            delta1: this.delta1,
+            delta2: this.delta2,
+            delta: this.delta,
 
             candidateCount: this.candidateCount,
             normalCount: this.normalCount,
