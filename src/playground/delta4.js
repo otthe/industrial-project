@@ -44,11 +44,17 @@ let spikeCount = 0;
 let spikeEndCount = 0;
 
 for await (const line of rl) {
-    if (line.length === 0) continue;
+    //if (line.length === 0) continue;
 
     const sample = parseSample(line);
 
-    if (sample === null) continue;
+    if (sample === null) {
+        console.log(sample);
+        sampleIndex++;
+        continue;
+    }
+
+    // if (sample === null) continue;
 
     const [ch1, ch2] = sample;
 
@@ -69,7 +75,8 @@ for await (const line of rl) {
             console.log(
                 `SPIKE START @ ${sampleIndex}`,
                 ch1,
-                ch2
+                ch2,
+                detector.getState()
             );
             break;
 

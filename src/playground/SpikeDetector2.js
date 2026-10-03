@@ -15,6 +15,15 @@ export class SpikeDetector {
         this.inSpike = false;
     }
 
+    getState() {
+        return {
+            backgroundCh1: this.backgroundCh1,
+            backgroundCh2: this.backgroundCh2,
+            consecutiveSpikeSamples: this.consecutiveSpikeSamples,
+            inSpike: this.inSpike,
+        };
+    }
+
     process(ch1, ch2) {
         // First sample establishes the background.
         if (this.backgroundCh1 === null) {

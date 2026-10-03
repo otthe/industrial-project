@@ -10,6 +10,22 @@ function getLine(lineNumber) {
   return lines[lineNumber];
 }
 
-console.log(getLine(3267580
-));
+const index = 2414680;
+const before = 15;
+const after = 15;
+
+console.log("------------- BEFORE ------------");
+for (let i = index - before; i < index; i++) {
+    console.log(`INDEX (${i}) -> ${getLine(i)}`);
+}
+
+console.log("------------- CURRENT ------------");
+console.log(`INDEX (${index}) -> ${getLine(index)}`);
+
+console.log("------------- AFTER ------------");
+for (let i = index; i < index + after; i++) {
+    console.log(`INDEX (${i}) -> ${getLine(i)}`);
+}
+
+//console.log(getLine(2983298));
 
