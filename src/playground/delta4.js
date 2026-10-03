@@ -3,16 +3,56 @@ import { once } from "node:events";
 import readline from "node:readline";
 
 import { parseSample } from "./string.js";
-import { SpikeDetector } from "./SpikeDetector2.js";
+import { SpikeDetector } from "./SpikeDetector3.js";
 import { SignalSimplifier } from "./SignalSimplifier.js";
 
 const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 const outputCsv = "../../data/important-samples.csv";
 
+//v1
+// const detector = new SpikeDetector({
+//     backgroundAlpha: 0.001,
+//     threshold: 100,
+//     minSpikeSamples: 10,
+// });
+
+//v2
+// const detector = new SpikeDetector({
+//     baselineAlpha: 0.002,
+//     noiseAlpha: 0.01,
+
+//     startZ: 5,
+//     endZ: 2.5,
+
+//     minDeviation: 10,
+
+//     minSpikeSamples: 3,
+//     minNormalSamples: 3,
+
+//     maxCandidateSamples: 20,
+
+//     spikeBaselineAlpha: 0.0001,
+
+//     mode: "weighted",
+
+//     sensor1Weight: 1,
+//     sensor2Weight: 1,
+// });
+
+//v3
 const detector = new SpikeDetector({
-    backgroundAlpha: 0.001,
-    threshold: 100,
-    minSpikeSamples: 10,
+    sampleRate: 50_000,
+
+    fastTimeMs: 0.5,
+    baselineTimeMs: 200,
+
+    startThreshold: 3,
+    endThreshold: 1.5,
+
+    minSpikeDurationMs: 0.5,
+    minNormalDurationMs: 0.5,
+
+    warmupMs: 10,
 });
 
 const simplifier = new SignalSimplifier({
