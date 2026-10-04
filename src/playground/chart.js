@@ -3,8 +3,10 @@ import path from "node:path";
 import readline from "node:readline";
 import { ChartJSNodeCanvas } from "chartjs-node-canvas";
 
-const rawFile =
-  "/home/null/Desktop/industrial-project/data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
+// const rawFile =
+//   "/home/null/Desktop/industrial-project/data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
+
+const rawFile = "/home/null/Desktop/industrial-project/data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
 
 const reducedFile = "../../data/important-samples.csv";
 const outputDir = "./visualizations";
