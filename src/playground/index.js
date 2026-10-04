@@ -4,8 +4,9 @@ import { createReader, writeSample } from "./file.js";
 
 // const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
+const csvFile = "../../data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
 //const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
-const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+//const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 const outputCsv = "../../data/important-samples.csv";
 
 // you can think of this as precision
