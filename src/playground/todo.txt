@@ -1,0 +1,2 @@
+What if check when was the buffer trashed, store the first and last index of destroyed buffer samples and use those to
+simulate post peak?
