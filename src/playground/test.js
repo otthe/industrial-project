@@ -1,31 +1,59 @@
-import fs from "node:fs";
+const ch1 = 343;
+const ch2 = 454;
 
-const file = fs.readFileSync(
-  "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv",
-  "utf8"
-);
+//0xff = 255
+//0xfff = 4095
 
-function getLine(lineNumber) {
-  const lines = file.split("\n");
-  return lines[lineNumber];
+// [varint index delta][packed channels] <---- structure
+
+function writeVarUint(value, output) {
+    while (value >= 128) {
+        output.push((value & 0x7f) | 0x80);
+        value >>>= 7;
+    }
+    output.push(value);
 }
 
-const index = 2838415;
-const before = 15;
-const after = 15;
+function writeChannels(ch1, ch2, output) {
+    const packed = ch1 | (ch2 << 12);
 
-console.log("------------- BEFORE ------------");
-for (let i = index - before; i < index; i++) {
-    console.log(`INDEX (${i}) -> ${getLine(i)}`);
+    output.push(
+        packed & 0xff,
+        (packed >>> 8) & 0xff,
+        (packed >>> 16) & 0xff
+    );
 }
 
-console.log("------------- CURRENT ------------");
-console.log(`INDEX (${index}) -> ${getLine(index)}`);
+function writeRecord(index, previousIndex, ch1, ch2, output) {
+    const delta = index - previousIndex;
 
-console.log("------------- AFTER ------------");
-for (let i = index; i < index + after; i++) {
-    console.log(`INDEX (${i}) -> ${getLine(i)}`);
+    writeVarUint(delta, output);
+    writeChannels(ch1, ch2, output);
+
+    console.log(output);
 }
 
-//console.log(getLine(2983298));
+// // WRITE
 
+// const packed = ch1 | (ch2 << 12);
+
+// const b0 = packed & 0xff;
+// const b1 = (packed >>> 8) & 0xff;
+// const b2 = (packed >>> 16) & 0xff;
+
+// console.log(packed);
+// console.log(b0);
+// console.log(b1);
+// console.log(b2);
+
+// // READ
+
+// const reconstructed = b0 | (b1 << 8) | (b2 << 16);
+
+// const decodedCh1 = reconstructed & 0xfff;
+// const decodedCh2 = (reconstructed >>> 12) & 0xfff;
+
+// console.log(decodedCh1); // 343
+// console.log(decodedCh2); // 454
+
+writeRecord(342342, 342341, 556, 765, []);

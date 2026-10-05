@@ -1,31 +1,3 @@
-export function processLines(text, remainder, onLine) {
-    let start = 0;
-
-    if (remainder) {
-        const newline = text.indexOf("\n");
-
-        if (newline === -1) {
-            return remainder + text;
-        }
-
-        onLine(remainder + text.slice(0, newline));
-        start = newline + 1;
-        remainder = "";
-    }
-
-    while(true) {
-        const newline = text.indexOf("\n", start);
-        if (newline === -1) {
-            break;
-        }
-
-        onLine(text.slice(start, newline));
-        start = newline + 1;
-    }
-
-    return text.slice(start);
-}
-
 // todo: on the new format, this also has to support the indexing
 export function parseSample(line) {
     // Remove trailing \r from Windows \r\n line endings

@@ -2,17 +2,17 @@ import fs from "node:fs";
 import { parseSample } from "./string.js";
 import { createReader, writeSample } from "./file.js";
 
-// const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
-const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
+// const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
 //const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 const outputCsv = "../../data/important-samples.csv";
 
 // you can think of this as precision
-const RANGE_SIZE = 40; //100
+const RANGE_SIZE = 100; //40
 
 // NUM_RANGES * RANGE_SIZE should be larger than max sensor value!
-const NUM_RANGES = 250; //100
+const NUM_RANGES = 100; //250
 
 // how many samples should the buffer hold?
 const PRE_PEAK_SAMPLES = 500; //1000
@@ -23,6 +23,30 @@ const FALLING_SAMPLES_REQUIRED = 5; //5
 async function firstPass() {
     const ch1Ranges = Array(NUM_RANGES).fill(0);
     const ch2Ranges = Array(NUM_RANGES).fill(0);
+
+    let ch1Min = Infinity;
+    let ch1Max = -Infinity;
+
+    let ch2Min = Infinity;
+    let ch2Max = -Infinity;
+
+    function updateBoundaries(ch1, ch2) {
+        if (ch1 < ch1Min) {
+            ch1Min = ch1;
+        }
+
+        if (ch1 > ch1Max) {
+            ch1Max = ch1;
+        }
+
+        if (ch2 < ch2Min) {
+            ch2Min = ch2;
+        }
+
+        if (ch2 > ch2Max) {
+            ch2Max = ch2;
+        }
+    }
 
     let sampleIndex = 0;
     const rl = createReader(csvFile);
@@ -53,10 +77,19 @@ async function firstPass() {
             ch2Ranges[ch2Range]++;
         }
 
+        updateBoundaries(ch1, ch2);
+
         sampleIndex++;
     }
 
-    return [sampleIndex, ch1Ranges, ch2Ranges];
+    const boundaries = {
+        ch1Min: ch1Min,
+        ch1Max: ch1Max,
+        ch2Min: ch2Min,
+        ch2Max: ch2Max
+    }
+
+    return [sampleIndex, ch1Ranges, ch2Ranges, boundaries];
 }
 
 function getMostCommonRange(ranges) {
@@ -252,6 +285,13 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
 
     console.log("CH1 baseline:", ch1Baseline);
     console.log("CH2 baseline:", ch2Baseline);
+
+    return {
+        ch1Baseline: ch1Baseline,
+        ch2Baseline: ch2Baseline,
+        sampleCount: sampleIndex,
+        samplesWritten: samplesWritten
+    }
 }
 
 function time(start) {
@@ -261,7 +301,9 @@ function time(start) {
 const startTotal = Date.now();
 const startFirstPass = Date.now();
 
-const [sampleCount, ch1Ranges, ch2Ranges] = await firstPass();
+const [sampleCount, ch1Ranges, ch2Ranges, boundaries] = await firstPass();
+
+console.log(boundaries);
 
 const elapsedFirstPass = time(startFirstPass);
 const startSecondPass = Date.now();
