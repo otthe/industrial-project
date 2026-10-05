@@ -1,6 +1,6 @@
-import style from "./statistics.module.css";
 import StatisticBox from "./StatisticBox";
 import type { SensorOverview } from "../types";
+import { Box, Grid } from "@mui/material";
 
 interface StatisticsProps {
     data: SensorOverview
@@ -8,15 +8,35 @@ interface StatisticsProps {
 
 export default function Statistics({data}: StatisticsProps) {
     return(
-        <div className={style.container}>
-            <h2>Statistics</h2>
-            <div className={style.gridContainer}>
-                <StatisticBox title="Stat1"/>
-                <StatisticBox title="Stat2"/>
-                <StatisticBox title="Stat3"/>
-                <StatisticBox title="Stat4"/>
-                <StatisticBox title="Stat5"/>
-            </div>
-        </div>
+        <Box
+            sx={{
+                width: "50%",
+                paddingLeft: 10
+            }}
+        >
+            <Grid container spacing={2}>
+                <Grid size={6}>
+                    <h2>Statistics</h2>
+                </Grid>
+                <Grid size={6}>
+                    <h2>Selected Area Statistics</h2>
+                </Grid>
+                <Grid size={6}>
+                    <StatisticBox title="Stat1"/>
+                </Grid>
+                <Grid size={6}>
+                    <StatisticBox title="Stat1"/>
+                </Grid>
+                <Grid size={6}>
+                    <StatisticBox title="Stat2"/>
+                </Grid>
+                <Grid size={6}>
+                    <StatisticBox title="Stat2"/>
+                </Grid>
+                <Grid size={6}>
+                    <StatisticBox title="Stat3"/>
+                </Grid>
+            </Grid>
+        </Box>
     )
 }

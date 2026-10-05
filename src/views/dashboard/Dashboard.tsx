@@ -24,9 +24,6 @@ export default function Dashboard() {
           {data && <SensorChart data={data} />}
           <div className={style.dashboardRightRow}>
             {data && <Statistics data={data}/>}
-            {data && <div className={style.temp}>
-              <p>detailed/zoomed chart here</p>
-            </div>}
           </div>
         </div>
       </div>

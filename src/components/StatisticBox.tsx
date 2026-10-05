@@ -1,4 +1,4 @@
-import style from "./statisticBox.module.css"
+import { Card, CardContent, Typography } from "@mui/material";
 
 interface StatisticBoxProps {
     title: string;
@@ -6,9 +6,19 @@ interface StatisticBoxProps {
 
 export default function StatisticBox({title}: StatisticBoxProps) {
     return(
-        <div className={style.container}>
-            <h3>{title}</h3>
-            <p>0</p>
-        </div>
+        <Card variant="outlined" sx={{
+            textAlign: "left",
+            maxWidth: 200,
+            maxHeight: 100
+        }}>
+            <CardContent>
+                <Typography gutterBottom variant="h5">
+                    {title}
+                </Typography>
+                <Typography variant="body2">
+                    0
+                </Typography>
+            </CardContent>
+        </Card>
     )
 }
