@@ -7,26 +7,48 @@ import SensorChart from "../../components/Chart"
 import type { SensorOverview } from "../../types"
 import Chart from "../../components/Notes"
 import Statistics from "../../components/Statistics"
+import { Box } from "@mui/material"
 
 export default function Dashboard() {
   const [data, setData] = useState<SensorOverview | null>(null)
   
   return (
-    <div className={style.container}>
+    <Box sx={{
+      display: "flex",
+      flexDirection: "column",
+      height: "100%",
+      width: "100%"
+    }}>
       <h1>ICT 2026</h1>
-
       <CsvUploader onDataLoaded={setData} />
-      <div className={style.dashboardContainer}>
-        <div className={style.dashboardLeft}>
+
+      <Box sx={{
+        display: "flex",
+        flexDirection: "row"
+      }}>
+        <Box sx={{
+          display: "flex",
+          flexDirection: "column",
+          width: "30vw",
+          maxWidth: 400
+        }}>
           {data && <Chart />}
-        </div>
-        <div className={style.dashboardRight}>
+        </Box>
+        <Box sx={{
+          display: "flex",
+          flexDirection: "column",
+          width: "70vw"
+        }}>
           {data && <SensorChart data={data} />}
-          <div className={style.dashboardRightRow}>
+          <Box sx={{
+            display: "flex",
+            flexDirection: "row",
+            height: "25vw",
+          }}>
             {data && <Statistics data={data}/>}
-          </div>
-        </div>
-      </div>
-    </div>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   )
 }
