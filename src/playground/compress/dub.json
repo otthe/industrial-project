@@ -1,0 +1,9 @@
+{
+	"description": "A minimal D application.",
+	"license": "proprietary",
+	"authors": [
+		"Otto Heiskanen"
+	],
+	"copyright": "Copyright © 2026, Otto Heiskanen",
+	"name": "compress"
+}

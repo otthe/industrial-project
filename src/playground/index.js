@@ -158,7 +158,7 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
         const important = ch1Interesting || ch2Interesting;
 
         if (important) {
-            // Event has just started
+            // event has just started
             if (!inEvent) {
                 inEvent = true;
         
@@ -169,7 +169,7 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 fallingCount = 0;
             }
         
-            // Track the highest value seen during the event
+            // track the highest value seen during the event
             if (ch1 > peakCh1 || ch2 > peakCh2) {
                 if (ch1 > peakCh1) {
                     peakCh1 = ch1;
@@ -184,12 +184,11 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 fallingCount = 0;
             }
         
-            // Add the sample to the rolling buffer
+            // add the sample to the rolling buffer
             addToBuffer([sampleIndex, ch1, ch2]);
         
-            // Detect whether both channels are moving downward
+            // detect whether both channels are moving downward
             const ch1Falling = previousCh1 !== null && ch1 < previousCh1;
-        
             const ch2Falling = previousCh2 !== null && ch2 < previousCh2;
         
             if (ch1Falling || ch2Falling) {
@@ -198,7 +197,7 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 fallingCount = 0;
             }
         
-            // Peak is considered confirmed after several falling samples
+            //peak is considered confirmed after several falling samples
             if (fallingCount >= FALLING_SAMPLES_REQUIRED) {
                 //console.log(`Peak around index ${peakIndex}: CH1=${peakCh1}, CH2=${peakCh2}`);
         
@@ -212,12 +211,12 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 bufferStart = 0;
                 bufferSize = 0;
         
-                // We don't necessarily end the event here.
-                // We continue watching until it returns to baseline.
+                // we don't necessarily end the event here.
+                // we continue watching until it returns to baseline.
                 fallingCount = 0;
             }
         } else {
-            // Signal is back at baseline
+            //signal is back at baseline
             if (inEvent) {
                 inEvent = false;
         

@@ -1,0 +1,65 @@
+
+    // --------------------------------------------------------
+    // First pass
+    // --------------------------------------------------------
+
+    // auto totalTimer = StopWatch(AutoStart.yes);
+
+    // auto firstTimer = StopWatch(AutoStart.yes);
+
+    // auto result = firstPass(csvFile);
+
+    // firstTimer.stop();
+
+    // auto elapsedFirstPass =
+    //     firstTimer.peek.total!"seconds";
+
+
+    // // --------------------------------------------------------
+    // // Second pass
+    // // --------------------------------------------------------
+
+    // auto secondTimer = StopWatch(AutoStart.yes);
+
+    // secondPass(
+    //     csvFile,
+    //     result.sampleCount,
+    //     result.ch1Ranges,
+    //     result.ch2Ranges,
+    //     outputCsv
+    // );
+
+    // secondTimer.stop();
+
+    // auto elapsedSecondPass =
+    //     secondTimer.peek.total!"seconds";
+
+
+    // --------------------------------------------------------
+    // Total
+    // --------------------------------------------------------
+
+    // totalTimer.stop();
+
+    // auto elapsedTotal =
+    //     totalTimer.peek.total!"seconds";
+
+    // writeln();
+    // writeln(
+    //     "Analyzing took: ",
+    //     elapsedFirstPass,
+    //     " s"
+    // );
+
+    // writeln(
+    //     "Compressing took: ",
+    //     elapsedSecondPass,
+    //     " s"
+    // );
+
+    // writeln(
+    //     "Total time: ",
+    //     elapsedTotal,
+    //     " s"
+    // );
+}
