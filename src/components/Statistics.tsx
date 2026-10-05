@@ -1,6 +1,6 @@
 import StatisticBox from "./StatisticBox";
 import type { SensorOverview } from "../types";
-import { Box, Grid } from "@mui/material";
+import { Box, Grid, Typography } from "@mui/material";
 
 interface StatisticsProps {
     data: SensorOverview
@@ -16,10 +16,20 @@ export default function Statistics({data}: StatisticsProps) {
         >
             <Grid container spacing={2}>
                 <Grid size={6}>
-                    <h2>Statistics</h2>
+                    <Typography variant="h5" sx={{
+                        color: "black",
+                        textAlign: "left"
+                    }}>
+                        Statistics
+                    </Typography>
                 </Grid>
                 <Grid size={6}>
-                    <h2>Selected Area Statistics</h2>
+                    <Typography variant="h5" sx={{
+                        color: "black",
+                        textAlign: "left"
+                    }}>
+                        Selected Area Statistics
+                    </Typography>
                 </Grid>
                 <Grid size={6}>
                     <StatisticBox title="Stat1"/>

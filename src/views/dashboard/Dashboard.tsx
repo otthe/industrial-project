@@ -1,11 +1,9 @@
 import { useState } from "react"
 
-import style from "./dashboard.module.css"
-
 import CsvUploader from "../../components/CsvUploader"
 import SensorChart from "../../components/Chart"
 import type { SensorOverview } from "../../types"
-import Chart from "../../components/Notes"
+import Notes from "../../components/Notes"
 import Statistics from "../../components/Statistics"
 import { Box } from "@mui/material"
 
@@ -32,7 +30,7 @@ export default function Dashboard() {
           width: "30vw",
           maxWidth: 400
         }}>
-          {data && <Chart />}
+          {data && <Notes />}
         </Box>
         <Box sx={{
           display: "flex",

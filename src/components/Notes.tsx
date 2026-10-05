@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Box, Button, ButtonGroup, Typography } from "@mui/material";
 
-export default function Chart() {
-    const [activeTab, setActiveTab] = useState<"notes" | "events">("notes");
+export default function Notes() {
+    const [activeTab, setActiveTab] = useState<"annotations" | "events">("annotations");
 
     return (
         <Box sx={{
@@ -13,7 +13,7 @@ export default function Chart() {
             <Typography variant="h4" sx={{
                 color: "black"
             }}>
-                {activeTab === "notes" ? "Notes" : "Events"}
+                {activeTab === "annotations" ? "Annotations" : "Events"}
             </Typography>
 
             <Box sx={{
@@ -22,8 +22,8 @@ export default function Chart() {
                 borderBottom: "solid 1px"
             }}>
                 <ButtonGroup variant="outlined">
-                    <Button onClick={() => setActiveTab("notes")}>
-                        Notes
+                    <Button onClick={() => setActiveTab("annotations")}>
+                        Annotations
                     </Button>
                     <Button onClick={() => setActiveTab("events")}>
                         Events
@@ -33,10 +33,10 @@ export default function Chart() {
             <Box sx={{
                 textAlign: "left"
             }}>
-                {activeTab === "notes" && 
+                {activeTab === "annotations" && 
                 <Box>
-                    <p>notes tab</p>
-                    <p>notes go here</p>
+                    <p>Annotations tab</p>
+                    <p>Annotations go here</p>
                 </Box>
                 }
                 {activeTab === "events" && 
