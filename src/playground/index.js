@@ -22,6 +22,9 @@ const PRE_PEAK_SAMPLES = 500; //1000
 
 const POST_EVENT_SAMPLES = 500;
 
+// every nth sample will be gathered no matter what
+const REFERENCE_INTERVAL = 10000;
+
 // is the peak over?
 const FALLING_SAMPLES_REQUIRED = 5; //5
 
@@ -132,6 +135,9 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     const ch1Background = getMostCommonRange(ch1Ranges);
     const ch2Background = getMostCommonRange(ch2Ranges);
 
+    let wroteThisIteration = false;
+    let lastWrittenSampleIndex = -Infinity;
+
     // calculate avg baseline
     let ch1BaselineSum = 0;
     let ch1BaselineCount = 0;
@@ -174,6 +180,16 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
 
     let fallingCount = 0;
 
+    async function write(index, ch1, ch2) {
+        if (index > lastWrittenSampleIndex) {
+            await writer.write(index, ch1, ch2);
+            lastWrittenSampleIndex=index;
+            wroteThisIteration=true;
+            samplesWritten++;
+        }
+
+    }
+
     // file management
     const rl = createReader(csvFile);
     //const output = fs.createWriteStream(outputCsv, {encoding: "utf8"});
@@ -192,13 +208,15 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
             continue;
         }
 
+        wroteThisIteration=false;
+
         const [ch1, ch2] = sample;
 
         const ch1Interesting = !isBackground(ch1, ch1Background);
         const ch2Interesting = !isBackground(ch2, ch2Background);
 
         const important = ch1Interesting || ch2Interesting;
-
+        
         if (important) {
 
             // -------------------------------------------------
@@ -216,7 +234,6 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
         
             // Start a new event if necessary
             if (!inEvent) {
-        
                 inEvent = true;
         
                 peakCh1 = ch1;
@@ -257,12 +274,12 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
             if (fallingCount >= FALLING_SAMPLES_REQUIRED) {
                 for (let i = 0; i < bufferSize; i++) {
         
-                    const bufferedSample =
-                        buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
+                    const bufferedSample = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
         
-                    await writer.write(...bufferedSample);
+                    //await writer.write(...bufferedSample);
+                    await write(...bufferedSample);
         
-                    samplesWritten++;
+                    // samplesWritten++;
                 }
         
                 bufferStart = 0;
@@ -299,9 +316,10 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                     // Write the return-to-baseline section
                     for (const sample of postEventBuffer) {
         
-                        await writer.write(...sample);
-        
-                        samplesWritten++;
+                        // await writer.write(...sample);
+                        await write(...sample);
+                        
+                        //samplesWritten++;
                     }
         
                     // Event is now completely finished
@@ -332,7 +350,7 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 ch2BaselineCount++;
             }
         }
-
+ 
         previousCh1 = ch1;
         previousCh2 = ch2;
         sampleIndex++;
