@@ -3,13 +3,13 @@ import { parseSample } from "./string.js";
 import { createReader, writeSample } from "./csv.js";
 import { BinaryWriter } from "./BinaryWriter.js";
 
-const csvFile = "/home/null/Desktop/industrial-project/data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
-// const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+//const csvFile = "/home/null/Desktop/industrial-project/data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
+const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
 // const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
 //const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 const outputCsv = "../../data/important-samples.csv";
-const outputBinary = "large_test.cdat";
+const outputBinary = "small_test.cdat";
 
 // you can think of this as precision
 const RANGE_SIZE = 100; //40
@@ -19,6 +19,8 @@ const NUM_RANGES = 100; //250
 
 // how many samples should the buffer hold?
 const PRE_PEAK_SAMPLES = 500; //1000
+
+const POST_EVENT_SAMPLES = 500;
 
 // is the peak over?
 const FALLING_SAMPLES_REQUIRED = 5; //5
@@ -146,6 +148,9 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     let bufferStart = 0;
     let bufferSize = 0;
 
+    let postEventBuffer = [];
+    let collectingPostEvent = false;
+
     function addToBuffer(sample) {
         const position = (bufferStart + bufferSize) % PRE_PEAK_SAMPLES;
     
@@ -192,11 +197,26 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
         const ch1Interesting = !isBackground(ch1, ch1Background);
         const ch2Interesting = !isBackground(ch2, ch2Background);
 
-        const important = ch1Interesting || ch2Interesting;
+        const important = ch1Interesting || ch2Interesting; // what if we track both with &&?
 
         if (important) {
-            // event has just started
+
+            // -------------------------------------------------
+            // Signal is interesting again
+            // -------------------------------------------------
+        
+            if (collectingPostEvent) {
+        
+                // It wasn't actually the end of the event.
+                // The signal became interesting again.
+        
+                collectingPostEvent = false;
+                postEventBuffer = [];
+            }
+        
+            // Start a new event if necessary
             if (!inEvent) {
+        
                 inEvent = true;
         
                 peakCh1 = ch1;
@@ -206,8 +226,9 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 fallingCount = 0;
             }
         
-            // track the highest value seen during the event
+            // Track peak
             if (ch1 > peakCh1 || ch2 > peakCh2) {
+        
                 if (ch1 > peakCh1) {
                     peakCh1 = ch1;
                 }
@@ -217,14 +238,12 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 }
         
                 peakIndex = sampleIndex;
-        
                 fallingCount = 0;
             }
         
-            // add the sample to the rolling buffer
+            // Keep this sample in the rolling buffer
             addToBuffer([sampleIndex, ch1, ch2]);
         
-            // detect whether both channels are moving downward
             const ch1Falling = previousCh1 !== null && ch1 < previousCh1;
             const ch2Falling = previousCh2 !== null && ch2 < previousCh2;
         
@@ -234,48 +253,85 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 fallingCount = 0;
             }
         
-            //peak is considered confirmed after several falling samples
+            // Peak confirmed
             if (fallingCount >= FALLING_SAMPLES_REQUIRED) {
-                //console.log(`Peak around index ${peakIndex}: CH1=${peakCh1}, CH2=${peakCh2}`);
-        
                 for (let i = 0; i < bufferSize; i++) {
-                    // const bufferedSample = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
-                    // const [index, ch1, ch2] = bufferedSample;
-
-                    const [index, ch1, ch2] = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
-                    await writer.write(index, ch1, ch2);
-
-                    // await writeSample(bufferedSample, output);
+        
+                    const bufferedSample =
+                        buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
+        
+                    await writer.write(...bufferedSample);
+        
                     samplesWritten++;
                 }
         
                 bufferStart = 0;
                 bufferSize = 0;
         
-                // we don't necessarily end the event here.
-                // we continue watching until it returns to baseline.
+                // We DON'T end the event yet.
+                // We now wait for the signal to return to baseline.
+                collectingPostEvent = false;
+        
                 fallingCount = 0;
             }
+        
         } else {
-            //signal is back at baseline
+        
+            // -------------------------------------------------
+            // Signal is at background
+            // -------------------------------------------------
+        
             if (inEvent) {
-                inEvent = false;
         
-                peakCh1 = -Infinity;
-                peakCh2 = -Infinity;
-                peakIndex = -1;
-                fallingCount = 0;
+                // Start/continue collecting the return-to-baseline
+                // section.
         
-                bufferStart = 0;
-                bufferSize = 0;
+                collectingPostEvent = true;
+        
+                postEventBuffer.push([
+                    sampleIndex,
+                    ch1,
+                    ch2
+                ]);
+        
+                // Have we stayed at baseline long enough?
+                if (postEventBuffer.length >= POST_EVENT_SAMPLES) {
+        
+                    // Write the return-to-baseline section
+                    for (const sample of postEventBuffer) {
+        
+                        await writer.write(...sample);
+        
+                        samplesWritten++;
+                    }
+        
+                    // Event is now completely finished
+                    postEventBuffer = [];
+        
+                    collectingPostEvent = false;
+                    inEvent = false;
+        
+                    peakCh1 = -Infinity;
+                    peakCh2 = -Infinity;
+                    peakIndex = -1;
+        
+                    fallingCount = 0;
+        
+                    bufferStart = 0;
+                    bufferSize = 0;
+                }
+        
+            } else {
+        
+                // Normal background.
+                // We don't need to store it.
+        
+                ch1BaselineSum += ch1;
+                ch1BaselineCount++;
+        
+                ch2BaselineSum += ch2;
+                ch2BaselineCount++;
             }
-
-            //baseline calculation step
-            ch1BaselineSum += ch1;
-            ch1BaselineCount++;
-        
-            ch2BaselineSum += ch2;
-            ch2BaselineCount++;
         }
 
         previousCh1 = ch1;
