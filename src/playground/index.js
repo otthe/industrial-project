@@ -4,11 +4,13 @@ import { createReader, writeSample } from "./csv.js";
 import { BinaryWriter } from "./BinaryWriter.js";
 
 //const csvFile = "/home/null/Desktop/industrial-project/data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
-const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+//const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+
+const csvFile = "../../data/6. suction_MIDDLE_CONC_3ml_(and_no_resuction).csv";
 
 // const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
 //const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
-const outputCsv = "../../data/important-samples.csv";
+
 const outputBinary = "small_test.cdat";
 
 // you can think of this as precision
@@ -136,7 +138,8 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     const ch2Background = getMostCommonRange(ch2Ranges);
 
     let wroteThisIteration = false;
-    let lastWrittenSampleIndex = -Infinity;
+    let highestWrittenSampleIndex = -Infinity;
+    let intervals=0;
 
     // calculate avg baseline
     let ch1BaselineSum = 0;
@@ -181,9 +184,12 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     let fallingCount = 0;
 
     async function write(index, ch1, ch2) {
-        if (index > lastWrittenSampleIndex) {
+        if (index > highestWrittenSampleIndex) {
             await writer.write(index, ch1, ch2);
-            lastWrittenSampleIndex=index;
+            
+            if (index>highestWrittenSampleIndex) {
+                highestWrittenSampleIndex=index;
+            }
             wroteThisIteration=true;
             samplesWritten++;
         }
@@ -315,11 +321,7 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
         
                     // Write the return-to-baseline section
                     for (const sample of postEventBuffer) {
-        
-                        // await writer.write(...sample);
-                        await write(...sample);
-                        
-                        //samplesWritten++;
+                        await write(...sample);                        
                     }
         
                     // Event is now completely finished
@@ -350,7 +352,12 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 ch2BaselineCount++;
             }
         }
- 
+
+        if (sampleIndex % REFERENCE_INTERVAL === 0) {
+            await write(sampleIndex, ch1, ch2);
+            intervals++;
+        }
+
         previousCh1 = ch1;
         previousCh2 = ch2;
         sampleIndex++;
@@ -368,6 +375,9 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
     console.log("CH2 baseline:", ch2Baseline);
 
     await writer.close();
+
+    console.log("REFERENCE_INTERVAL: " + REFERENCE_INTERVAL);
+    console.log("INTERVALS: " + intervals);
 
     return {
         ch1Baseline: ch1Baseline,

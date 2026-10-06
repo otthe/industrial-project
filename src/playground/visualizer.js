@@ -11,9 +11,12 @@ import { BinaryReader } from "./BinaryReader.js";
 // const rawFile =
 //   "/home/null/Desktop/industrial-project/data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
 
-const rawFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+//const rawFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
-const reducedFile = "small_test.cdat";
+// const rawFile = "../../data/6. suction_MIDDLE_CONC_3ml_(and_no_resuction).csv";
+const rawFile = "/home/null/Desktop/industrial-project/data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
+
+const reducedFile = "large_test.cdat";
 
 const outputDir = "./visualizations";
 
@@ -22,7 +25,7 @@ const SAMPLE_RATE = 50000;
 const WIDTH = 20000;
 const HEIGHT = 300;
 
-const BUCKET_COUNT = 500; //2000
+const BUCKET_COUNT = 2000; //2000
 
 // const MAX_REDUCED_GAP = 100; // samples = 2 ms at 50 kHz
 
