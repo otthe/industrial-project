@@ -6,7 +6,7 @@ const reader = new BinaryReader(file);
 await reader.open();
 
 const blockCount = await reader.getBlockCount();
-const lastBlockNumber = blockCount - 2;
+const lastBlockNumber = blockCount - 1;
 
 const start = performance.now();
 
@@ -28,3 +28,5 @@ await reader.close();
 // Time: 2.564 ms
 // First index: 765906619
 // Last index: 766136170
+
+

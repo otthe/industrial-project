@@ -84,7 +84,7 @@ console.log(
 // 4. Test findBlock()
 // --------------------------------------------------
 
-const testIndex = 700000;
+const testIndex = 600000000;
 
 start = performance.now();
 
@@ -107,19 +107,19 @@ await reader.close();
 // Single block:
 // Block: 757
 // Records: 4096
-// Time: 3.783 ms
+// Time: 3.439 ms
 
 // First blocks:
 // Blocks read: 10
-// Total time: 7.266 ms
-// Average: 0.727 ms/block
+// Total time: 9.729 ms
+// Average: 0.973 ms/block
 
 // Random blocks:
 // Blocks read: 20
-// Total time: 5.845 ms
-// Average: 0.292 ms/block
+// Total time: 5.336 ms
+// Average: 0.267 ms/block
 
 // findBlock():
-// Index: 700000
-// Found block: undefined
-// Time: 0.214 ms
+// Index: 666
+// Found block: 1190
+// Time: 0.236 ms
