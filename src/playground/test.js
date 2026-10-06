@@ -33,6 +33,27 @@ function writeRecord(index, previousIndex, ch1, ch2, output) {
     console.log(output);
 }
 
+function readVarUint(bytes, state) {
+    let value = 0;
+    let shift = 0;
+
+    while (true) {
+        const byte = bytes[state.pos++];
+
+        value |= (byte & 0x7f) << shift;
+
+        console.log("val: " + value);
+        console.log("shift: " + shift);
+
+        // High bit is 0 → varint is finished
+        if ((byte & 0x80) === 0) {
+            return value;
+        }
+
+        shift += 7;
+    }
+}
+
 // // WRITE
 
 // const packed = ch1 | (ch2 << 12);
@@ -56,4 +77,6 @@ function writeRecord(index, previousIndex, ch1, ch2, output) {
 // console.log(decodedCh1); // 343
 // console.log(decodedCh2); // 454
 
-writeRecord(342342, 342341, 556, 765, []);
+writeRecord(342342, 5, 556, 765, []);
+
+readVarUint([ 193, 242, 20, 44, 210, 47 ], 0);
