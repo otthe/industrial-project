@@ -3,12 +3,13 @@ import { parseSample } from "./string.js";
 import { createReader, writeSample } from "./csv.js";
 import { BinaryWriter } from "./BinaryWriter.js";
 
-const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+const csvFile = "/home/null/Desktop/industrial-project/data/1. LONG_suction_HIGH_CONC_4ml_(and_3_times_resuction).csv";
+// const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
 // const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
 //const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 const outputCsv = "../../data/important-samples.csv";
-const outputBinary = "test.cdat";
+const outputBinary = "large_test.cdat";
 
 // you can think of this as precision
 const RANGE_SIZE = 100; //40
