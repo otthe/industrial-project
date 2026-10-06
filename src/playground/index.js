@@ -197,7 +197,7 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
         const ch1Interesting = !isBackground(ch1, ch1Background);
         const ch2Interesting = !isBackground(ch2, ch2Background);
 
-        const important = ch1Interesting || ch2Interesting; // what if we track both with &&?
+        const important = ch1Interesting || ch2Interesting;
 
         if (important) {
 
@@ -276,7 +276,6 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
             }
         
         } else {
-        
             // -------------------------------------------------
             // Signal is at background
             // -------------------------------------------------
