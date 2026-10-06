@@ -1,12 +1,14 @@
 import fs from "node:fs";
 import { parseSample } from "./string.js";
-import { createReader, writeSample } from "./file.js";
+import { createReader, writeSample } from "./csv.js";
+import { BinaryWriter } from "./BinaryWriter.js";
 
 const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 
 // const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
 //const csvFile = "/home/null/Desktop/industrial-project/data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
 const outputCsv = "../../data/important-samples.csv";
+const outputBinary = "test.cdat";
 
 // you can think of this as precision
 const RANGE_SIZE = 100; //40
@@ -168,7 +170,8 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
 
     // file management
     const rl = createReader(csvFile);
-    const output = fs.createWriteStream(outputCsv, {encoding: "utf8"});
+    //const output = fs.createWriteStream(outputCsv, {encoding: "utf8"});
+    const writer = new BinaryWriter(outputBinary);
 
     // iterate
     for await (const line of rl) {
@@ -235,9 +238,13 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
                 //console.log(`Peak around index ${peakIndex}: CH1=${peakCh1}, CH2=${peakCh2}`);
         
                 for (let i = 0; i < bufferSize; i++) {
-                    const bufferedSample = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
-                
-                    await writeSample(bufferedSample, output);
+                    // const bufferedSample = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
+                    // const [index, ch1, ch2] = bufferedSample;
+
+                    const [index, ch1, ch2] = buffer[(bufferStart + i) % PRE_PEAK_SAMPLES];
+                    await writer.write(index, ch1, ch2);
+
+                    // await writeSample(bufferedSample, output);
                     samplesWritten++;
                 }
         
@@ -285,6 +292,8 @@ async function secondPass(sampleCount, ch1Ranges, ch2Ranges) {
 
     console.log("CH1 baseline:", ch1Baseline);
     console.log("CH2 baseline:", ch2Baseline);
+
+    await writer.close();
 
     return {
         ch1Baseline: ch1Baseline,
