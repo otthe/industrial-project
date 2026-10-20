@@ -1,5 +1,7 @@
 import ReactECharts from "echarts-for-react"
 import type { SensorOverview } from "../types"
+import { store } from "../store"
+import { creatingTimestampAtom, firstTimestampAtom, secondTimestampAtom } from "../atoms"
 
 interface SensorChartProps {
   data: SensorOverview
@@ -58,9 +60,28 @@ export default function SensorChart({ data }: SensorChartProps) {
     ],
   }
 
+  const onEvents = {
+    click: (params: any) => {
+      if(store.get(creatingTimestampAtom)) {
+        if(!store.get(firstTimestampAtom)) {
+          store.set(firstTimestampAtom, params.value[0]) // set first timestamp value
+        } else {
+          store.set(secondTimestampAtom, params.value[0]) // set second timestamp value
+          //TODO: create new annotation with timestamps
+          // reset creation tool & timestamps
+          store.set(creatingTimestampAtom, false) 
+          store.set(firstTimestampAtom, null)
+          store.set(secondTimestampAtom, null)
+        }
+      }
+      console.log("clicked: ", params.name, params.value)
+    },
+  }
+
   return (
     <ReactECharts
       option={option}
+      onEvents={onEvents}
       notMerge
       style={{
         width: "100%",

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Box, Button, ButtonGroup, Typography } from "@mui/material";
+import { store } from "../store";
+import { creatingTimestampAtom } from "../atoms";
 
 export default function Notes() {
     const [activeTab, setActiveTab] = useState<"annotations" | "events">("annotations");
@@ -35,6 +37,13 @@ export default function Notes() {
             }}>
                 {activeTab === "annotations" && 
                 <Box>
+                    <Button onClick={() => {
+                        store.set(creatingTimestampAtom, !store.get(creatingTimestampAtom))
+                        store.get(creatingTimestampAtom) ? console.log("Creating a timestamp") : console.log("stopped creating a timestamp") 
+                        }
+                    }>
+                        Create a new annotation
+                    </Button>
                     <p>Annotations tab</p>
                     <p>Annotations go here</p>
                 </Box>
