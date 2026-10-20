@@ -3,11 +3,14 @@ import { Box, Button, ButtonGroup, Typography } from "@mui/material";
 import { store } from "../store";
 import { annotationsAtom, creatingTimestampAtom } from "../atoms";
 import Annotation from "./Annotation";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
+import AnnotationForm from "./AnnotationForm";
 
 export default function Notes() {
     const [activeTab, setActiveTab] = useState<"annotations" | "events">("annotations");
     const annotations = useAtomValue(annotationsAtom);
+    const setCreatingtimestamps = useSetAtom(creatingTimestampAtom);
+    const creatingTimestamps = useAtomValue(creatingTimestampAtom);
 
     return (
         <Box sx={{
@@ -41,20 +44,19 @@ export default function Notes() {
                 {activeTab === "annotations" && 
                 <Box>
                     <Button onClick={() => {
-                        store.set(creatingTimestampAtom, !store.get(creatingTimestampAtom))
-                        store.get(creatingTimestampAtom) ? console.log("Select the first timestamp") : console.log("stopped creating a timestamp") 
+                        setCreatingtimestamps(!creatingTimestamps) // set creatingtimestamps to true/false
+                        creatingTimestamps ? console.log("Select the first timestamp") : console.log("stopped creating a timestamp") 
                         }
                     }>
                         Create a new annotation
                     </Button>
+                    {creatingTimestamps && <AnnotationForm />}
                     {annotations.map((annotation) => 
                         <Annotation title={annotation.title} 
                         startTime={annotation.startTime}
                         endTime={annotation.endTime}
                         comment={annotation.comment}
                         key={annotation.startTime}/>)}
-                    <p>Annotations tab</p>
-                    <p>Annotations go here</p>
                 </Box>
                 }
                 {activeTab === "events" && 
