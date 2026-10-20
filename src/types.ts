@@ -4,3 +4,10 @@ export interface SensorOverview {
   bucketCount: number
   sampleCount: number
 }
+
+export type Annotation = {
+    title: string;
+    startTime: number;
+    endTime: number;
+    comment: string;
+}

@@ -1,13 +1,16 @@
 import ReactECharts from "echarts-for-react"
-import type { SensorOverview } from "../types"
+import type { Annotation, SensorOverview } from "../types"
 import { store } from "../store"
-import { creatingTimestampAtom, firstTimestampAtom, secondTimestampAtom } from "../atoms"
+import { annotationsAtom, creatingTimestampAtom, firstTimestampAtom, secondTimestampAtom } from "../atoms"
+import { useSetAtom } from "jotai"
 
 interface SensorChartProps {
   data: SensorOverview
 }
 
 export default function SensorChart({ data }: SensorChartProps) {
+  const setAnnotations = useSetAtom(annotationsAtom);
+  
   const ch1Data = Array.from(data.ch1Max, (value, index) => [index, value])
 
   const ch2Data = Array.from(data.ch2Max, (value, index) => [index, value])
@@ -65,9 +68,19 @@ export default function SensorChart({ data }: SensorChartProps) {
       if(store.get(creatingTimestampAtom)) {
         if(!store.get(firstTimestampAtom)) {
           store.set(firstTimestampAtom, params.value[0]) // set first timestamp value
+          console.log("select a second timestamp")
         } else {
           store.set(secondTimestampAtom, params.value[0]) // set second timestamp value
           //TODO: create new annotation with timestamps
+          const newAnnotation: Annotation = {
+            title: "testTitle",
+            startTime: store.get(firstTimestampAtom)!,
+            endTime: store.get(secondTimestampAtom)!,
+            comment: "testComment",
+          }
+          setAnnotations((prev) => [...prev, newAnnotation])
+          console.log("created a new timestamp")
+
           // reset creation tool & timestamps
           store.set(creatingTimestampAtom, false) 
           store.set(firstTimestampAtom, null)

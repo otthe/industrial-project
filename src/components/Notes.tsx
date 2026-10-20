@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Box, Button, ButtonGroup, Typography } from "@mui/material";
 import { store } from "../store";
-import { creatingTimestampAtom } from "../atoms";
+import { annotationsAtom, creatingTimestampAtom } from "../atoms";
+import Annotation from "./Annotation";
+import { useAtomValue } from "jotai";
 
 export default function Notes() {
     const [activeTab, setActiveTab] = useState<"annotations" | "events">("annotations");
+    const annotations = useAtomValue(annotationsAtom);
 
     return (
         <Box sx={{
@@ -39,11 +42,17 @@ export default function Notes() {
                 <Box>
                     <Button onClick={() => {
                         store.set(creatingTimestampAtom, !store.get(creatingTimestampAtom))
-                        store.get(creatingTimestampAtom) ? console.log("Creating a timestamp") : console.log("stopped creating a timestamp") 
+                        store.get(creatingTimestampAtom) ? console.log("Select the first timestamp") : console.log("stopped creating a timestamp") 
                         }
                     }>
                         Create a new annotation
                     </Button>
+                    {annotations.map((annotation) => 
+                        <Annotation title={annotation.title} 
+                        startTime={annotation.startTime}
+                        endTime={annotation.endTime}
+                        comment={annotation.comment}
+                        key={annotation.startTime}/>)}
                     <p>Annotations tab</p>
                     <p>Annotations go here</p>
                 </Box>
