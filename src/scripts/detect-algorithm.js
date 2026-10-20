@@ -283,13 +283,13 @@ export async function traverse(csvFile, outputBinary) {
 // USAGE:
 // ---------------------------------------
 
-const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
-// const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
-const outputBinary = "new_algo.cdat";
+// const csvFile = "../../data/5. suction_HIGH_CONC_1ml_and_no_resuction.csv";
+// // const csvFile = "../../data/2. suction_HIGH_CONC_4ml_(and_2_times_resuction).csv";
+// const outputBinary = "new_algo.cdat";
 
-const stats = await traverse(csvFile, outputBinary);
-console.log(
-    `samples: ${stats.sampleIndex}, written: ${stats.written}, events: ${stats.eventCount}`,
-    `\nbaseline: ${stats.base1.toFixed(1)} ${stats.base2.toFixed(1)}`,
-    `noise: ${stats.noise1.toFixed(2)} ${stats.noise2.toFixed(2)}`
-);
+// const stats = await traverse(csvFile, outputBinary);
+// console.log(
+//     `samples: ${stats.sampleIndex}, written: ${stats.written}, events: ${stats.eventCount}`,
+//     `\nbaseline: ${stats.base1.toFixed(1)} ${stats.base2.toFixed(1)}`,
+//     `noise: ${stats.noise1.toFixed(2)} ${stats.noise2.toFixed(2)}`
+// );
