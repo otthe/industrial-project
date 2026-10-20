@@ -330,7 +330,28 @@ export class BinaryReader {
         return records;
     }
 
-
+    // read block buffer on UI without file involvement
+    static decodeRawBlock(buffer) {
+        if (buffer.length < BLOCK_HEADER_SIZE) {
+            throw new Error("Block too short");
+        }
+    
+        const firstIndex = buffer.readBigUInt64LE(0);
+        const recordCount = buffer.readUInt32LE(8);
+        const dataSize = buffer.readUInt32LE(12);
+    
+        if (buffer.length < BLOCK_HEADER_SIZE + dataSize) {
+            throw new Error("Block is truncated");
+        }
+    
+        const data = buffer.subarray(BLOCK_HEADER_SIZE, BLOCK_HEADER_SIZE + dataSize);
+    
+        return new BinaryReader(null).decodeBlock(
+            { number: -1, firstIndex, recordCount, dataSize },
+            data
+        );
+    }
+    
     // -------------------------------------------------------------------------
     // Stream all records
     //
