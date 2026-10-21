@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Box, Button, ButtonGroup, Typography } from "@mui/material";
-import { store } from "../store";
 import { annotationsAtom, creatingTimestampAtom } from "../atoms";
 import Annotation from "./Annotation";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -16,7 +15,8 @@ export default function Notes() {
         <Box sx={{
             textAlign: "left",
             backgroundColor: "gainsboro",
-            minHeight: 700
+            height: 700,
+            overflowY: "scroll",
         }}>
             <Typography variant="h4" sx={{
                 color: "black"
@@ -30,10 +30,12 @@ export default function Notes() {
                 borderBottom: "solid 1px"
             }}>
                 <ButtonGroup variant="outlined">
-                    <Button onClick={() => setActiveTab("annotations")}>
+                    <Button variant={activeTab == "annotations" ? "contained" : "outlined"} 
+                        onClick={() => setActiveTab("annotations")}>
                         Annotations
                     </Button>
-                    <Button onClick={() => setActiveTab("events")}>
+                    <Button variant={activeTab == "events" ? "contained" : "outlined"} 
+                        onClick={() => setActiveTab("events")}>
                         Events
                     </Button>
                 </ButtonGroup>
@@ -43,10 +45,14 @@ export default function Notes() {
             }}>
                 {activeTab === "annotations" && 
                 <Box>
-                    <Button onClick={() => {
-                        setCreatingtimestamps(!creatingTimestamps) // set creatingtimestamps to true/false
-                        creatingTimestamps ? console.log("Select the first timestamp") : console.log("stopped creating a timestamp") 
-                        }
+                    <Button variant="contained" 
+                        sx={{
+                            marginBlock: 1
+                        }}
+                        onClick={() => {
+                            setCreatingtimestamps(!creatingTimestamps) // set creatingtimestamps to true/false
+                            creatingTimestamps ? console.log("Select the first timestamp") : console.log("stopped creating a timestamp") 
+                            }
                     }>
                         Create a new annotation
                     </Button>
