@@ -30,9 +30,9 @@ const CFG = {
     QUIET_SAMPLES: ms(4),       // quiet time needed to close the event
 
     // Delta compression inside an event
-    DELTA_MIN: 2,
-    DELTA_K: 1.5,
-    MAX_GAP: ms(0.4)
+    DELTA_MIN: 4, //2
+    DELTA_K: 3, //1.5
+    MAX_GAP: ms(1) //0.4
 };
 
 /** Fixed-size ring buffer. */
