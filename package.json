@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "convert": "node src/scripts/convert.js",
     "preview": "vite preview"
   },
   "dependencies": {

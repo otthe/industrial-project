@@ -1,14 +1,20 @@
-import { useState } from "react"
-
-import CsvUploader from "../../components/CsvUploader"
+import CdatUploader from "../../components/CdatUploader"
 import SensorChart from "../../components/Chart"
-import type { SensorOverview } from "../../types"
+import type { CdatReadSummary } from "../../types"
 import Notes from "../../components/Notes"
 import Statistics from "../../components/Statistics"
 import { Box } from "@mui/material"
+import { useRef, useState } from "react"
+import { useSetAtom } from "jotai"
+import type { SensorChartHandle } from "../../components/Chart"
+import type { SensorSampleChunk } from "../../types"
+import { resetSensorSelectionAtom } from "../../atoms"
 
 export default function Dashboard() {
-  const [data, setData] = useState<SensorOverview | null>(null)
+  const [hasStartedProcessing, setHasStartedProcessing] = useState(false)
+  const [summary, setSummary] = useState<CdatReadSummary | null>(null)
+  const chartRef = useRef<SensorChartHandle>(null)
+  const resetSensorSelection = useSetAtom(resetSensorSelectionAtom)
   
   return (
     <Box sx={{
@@ -18,7 +24,17 @@ export default function Dashboard() {
       width: "100%"
     }}>
       <h1>ICT 2026</h1>
-      <CsvUploader onDataLoaded={setData} />
+      <CdatUploader
+        onProcessingStarted={() => {
+          setHasStartedProcessing(true)
+          setSummary(null)
+          chartRef.current?.clear()
+          resetSensorSelection()
+        }}
+        onProcessingFailed={() => chartRef.current?.clear()}
+        onSamplesDecoded={(chunks: SensorSampleChunk[]) => chartRef.current?.appendChunks(chunks)}
+        onProcessingComplete={setSummary}
+      />
 
       <Box sx={{
         display: "flex",
@@ -30,20 +46,20 @@ export default function Dashboard() {
           width: "30vw",
           maxWidth: 400
         }}>
-          {data && <Notes />}
+          {hasStartedProcessing && <Notes />}
         </Box>
         <Box sx={{
           display: "flex",
           flexDirection: "column",
           width: "70vw"
         }}>
-          {data && <SensorChart data={data} />}
+          <SensorChart ref={chartRef} />
           <Box sx={{
             display: "flex",
             flexDirection: "row",
             height: "25vw",
           }}>
-            {data && <Statistics data={data}/>}
+            {summary && <Statistics data={summary}/>}
           </Box>
         </Box>
       </Box>

@@ -84,16 +84,7 @@ class MovingAvg {
 
 export async function traverse(csvFile, outputBinary) {
     const rl = createReader(csvFile);
-
-    // const writer = new BinaryWriter(outputBinary);
-    // const writer = new BinaryWriter(outputBinary, {
-    //     onBlock: async (buf, meta) => ws.send(buf)   // or SSE, IPC, etc.
-    // });
-
-    // todo: onBlock callback is called when data block is ready
-    const writer = new BinaryWriter(outputBinary, {
-        onBlock: async (buf, meta) => null
-    });
+    const writer = new BinaryWriter(outputBinary);
 
     const ch1Ranges = Array(CFG.NUM_RANGES).fill(0);
     const ch2Ranges = Array(CFG.NUM_RANGES).fill(0);
@@ -261,6 +252,8 @@ export async function traverse(csvFile, outputBinary) {
 
         sampleIndex++;
     }
+
+    await writer.close();
 
     return {
         sampleIndex,

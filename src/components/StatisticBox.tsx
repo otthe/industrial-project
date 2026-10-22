@@ -2,9 +2,10 @@ import { Card, CardContent, Typography } from "@mui/material";
 
 interface StatisticBoxProps {
     title: string;
+    value: number | string;
 }
 
-export default function StatisticBox({title}: StatisticBoxProps) {
+export default function StatisticBox({title, value}: StatisticBoxProps) {
     return(
         <Card variant="outlined" sx={{
             textAlign: "left",
@@ -16,7 +17,7 @@ export default function StatisticBox({title}: StatisticBoxProps) {
                     {title}
                 </Typography>
                 <Typography variant="body2">
-                    0
+                    {value}
                 </Typography>
             </CardContent>
         </Card>

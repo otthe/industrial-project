@@ -1,23 +1,45 @@
 import ReactECharts from "echarts-for-react"
-import type { SensorOverview } from "../types"
-import { creatingTimestampAtom, firstTimestampAtom, secondTimestampAtom } from "../atoms"
+import { forwardRef, useImperativeHandle, useMemo, useState } from "react"
+import {
+  creatingTimestampAtom,
+  firstTimestampAtom,
+  secondTimestampAtom,
+} from "../atoms"
 import { useAtomValue, useSetAtom } from "jotai"
+import type { SensorSampleChunk } from "../types"
 
-interface SensorChartProps {
-  data: SensorOverview
+export interface SensorChartHandle {
+  appendChunks(chunks: SensorSampleChunk[]): void
+  clear(): void
 }
 
-export default function SensorChart({ data }: SensorChartProps) {
+const SensorChart = forwardRef<SensorChartHandle>(function SensorChart(_props, ref) {
   const setFirstTimestamp = useSetAtom(firstTimestampAtom);
   const firstTimestamp = useAtomValue(firstTimestampAtom)
-
   const setSecondTimestamp = useSetAtom(secondTimestampAtom);
-  
   const creatingTimestamp = useAtomValue(creatingTimestampAtom);
-  
-  const ch1Data = Array.from(data.ch1Max, (value, index) => [index, value])
+  const [chunks, setChunks] = useState<SensorSampleChunk[]>([])
 
-  const ch2Data = Array.from(data.ch2Max, (value, index) => [index, value])
+  useImperativeHandle(ref, () => ({
+    appendChunks(newChunks) {
+      setChunks((current) => [...current, ...newChunks])
+    },
+    clear() {
+      setChunks([])
+    },
+  }), [])
+
+  const { ch1Data, ch2Data } = useMemo(() => {
+    const ch1: Array<[number, number]> = []
+    const ch2: Array<[number, number]> = []
+    for (const chunk of chunks) {
+      for (let i = 0; i < chunk.indices.length; i++) {
+        ch1.push([chunk.indices[i], chunk.ch1[i]])
+        ch2.push([chunk.indices[i], chunk.ch2[i]])
+      }
+    }
+    return { ch1Data: ch1, ch2Data: ch2 }
+  }, [chunks])
 
   const option = {
     animation: false,
@@ -32,7 +54,7 @@ export default function SensorChart({ data }: SensorChartProps) {
 
     xAxis: {
       type: "value",
-      name: "Bucket",
+      name: "Sample index",
     },
 
     yAxis: {
@@ -45,9 +67,11 @@ export default function SensorChart({ data }: SensorChartProps) {
     dataZoom: [
       {
         type: "inside",
+        filterMode: "filter",
       },
       {
         type: "slider",
+        filterMode: "filter",
       },
     ],
 
@@ -56,27 +80,30 @@ export default function SensorChart({ data }: SensorChartProps) {
         name: "CH1",
         type: "line",
         showSymbol: false,
+        sampling: "minmax",
         data: ch1Data,
       },
       {
         name: "CH2",
         type: "line",
         showSymbol: false,
+        sampling: "minmax",
         data: ch2Data,
       },
     ],
   }
 
   const onEvents = {
-    click: (params: any) => {
-      console.log("clicked: ", params.name, params.value)
-      if(creatingTimestamp) {
-        if(!firstTimestamp) {
-          setFirstTimestamp(params.value[0]) // set first timestamp
-          console.log("select a second timestamp")
-        } else {
-          setSecondTimestamp(params.value[0]) // set second timestamp
-        }
+    click: (params: { value?: unknown }) => {
+      if (!creatingTimestamp || !Array.isArray(params.value) || typeof params.value[0] !== "number") {
+        return
+      }
+
+      if (firstTimestamp === null) {
+        setFirstTimestamp(params.value[0])
+        console.log("select a second timestamp")
+      } else {
+        setSecondTimestamp(params.value[0])
       }
     },
   }
@@ -85,11 +112,12 @@ export default function SensorChart({ data }: SensorChartProps) {
     <ReactECharts
       option={option}
       onEvents={onEvents}
-      notMerge
       style={{
         width: "100%",
         height: "600px",
       }}
     />
   )
-}
+})
+
+export default SensorChart
