@@ -13,7 +13,7 @@ export default function Statistics({ data }: StatisticsProps) {
   const secondTimestamp = useAtomValue(secondTimestampAtom)
   const selectedRange = firstTimestamp === null || secondTimestamp === null
     ? "Select a range"
-    : `${Math.min(firstTimestamp, secondTimestamp)}–${Math.max(firstTimestamp, secondTimestamp)}`
+    : `${Math.min(firstTimestamp.index, secondTimestamp.index)}–${Math.max(firstTimestamp.index, secondTimestamp.index)}`
   return (
     <Box
       sx={{

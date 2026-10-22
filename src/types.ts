@@ -1,8 +1,13 @@
 export type Annotation = {
     title: string;
-    startTime: number;
-    endTime: number;
+    startTime: SampleTimestamp;
+    endTime: SampleTimestamp;
     comment: string;
+}
+
+export interface SampleTimestamp {
+  time: string
+  index: number
 }
 
 export interface SensorSampleChunk {

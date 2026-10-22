@@ -46,7 +46,13 @@ export default function Dashboard() {
           width: "30vw",
           maxWidth: 400
         }}>
-          {hasStartedProcessing && <Notes />}
+          {hasStartedProcessing && (
+            <Notes
+              onLocateAnnotation={(startIndex, endIndex) =>
+                chartRef.current?.setViewRange(startIndex, endIndex)
+              }
+            />
+          )}
         </Box>
         <Box sx={{
           display: "flex",

@@ -2,15 +2,7 @@ import { Button, Card, CardContent, TextField, Typography } from "@mui/material"
 import { useAtomValue, useSetAtom } from "jotai";
 import { annotationsAtom, firstTimestampAtom, secondTimestampAtom, creatingTimestampAtom } from "../atoms";
 import type { Annotation } from "../types";
-import { store } from "../store";
 import { useState } from "react";
-
-interface AnnotationFormProps {
-    title: string;
-    startTime: number;
-    endTime: number;
-    comment: string;
-}
 
 export default function AnnotationForm() {
     const [title, setTitle] = useState<string>("");
@@ -35,10 +27,10 @@ export default function AnnotationForm() {
                         setTitle(event.target.value)}
                 />
                 <Typography variant="body2" sx={{marginTop: 1}}>
-                    start time: {firstTimestamp != null ? firstTimestamp : "null"}
+                    start time: {firstTimestamp?.time ?? "null"}
                 </Typography>
                 <Typography variant="body2" sx={{marginBottom: 1}}>
-                    end time: {secondTimestamp != null ? secondTimestamp : "null"}
+                    end time: {secondTimestamp?.time ?? "null"}
                 </Typography>
                 <TextField id="comment" label="comment" 
                     multiline rows={3}
@@ -49,17 +41,17 @@ export default function AnnotationForm() {
                 <Button variant="contained" sx={{
                     marginBlock: 1
                 }}
+                    disabled={firstTimestamp === null || secondTimestamp === null}
                     onClick={() => {
-                        console.log("Create new annotation")
+                        if (firstTimestamp === null || secondTimestamp === null) return
                         const newAnnotation: Annotation = {
                             title: title,
-                            startTime: firstTimestamp!,
-                            endTime: secondTimestamp!,
+                            startTime: firstTimestamp,
+                            endTime: secondTimestamp,
                             comment: desc,
                         }
 
                         setAnnotations((prev) => [...prev, newAnnotation])
-                        console.log("created a new timestamp")
 
                         // reset creation & timestamps
                         setCreatingtimestamps(false); 

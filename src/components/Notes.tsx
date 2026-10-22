@@ -5,7 +5,11 @@ import Annotation from "./Annotation";
 import { useAtomValue, useSetAtom } from "jotai";
 import AnnotationForm from "./AnnotationForm";
 
-export default function Notes() {
+interface NotesProps {
+    onLocateAnnotation: (startIndex: number, endIndex: number) => void;
+}
+
+export default function Notes({ onLocateAnnotation }: NotesProps) {
     const [activeTab, setActiveTab] = useState<"annotations" | "events">("annotations");
     const annotations = useAtomValue(annotationsAtom);
     const setCreatingtimestamps = useSetAtom(creatingTimestampAtom);
@@ -62,7 +66,8 @@ export default function Notes() {
                         startTime={annotation.startTime}
                         endTime={annotation.endTime}
                         comment={annotation.comment}
-                        key={annotation.startTime}/>)}
+                        onLocate={onLocateAnnotation}
+                        key={annotation.startTime.index}/>)}
                 </Box>
                 }
                 {activeTab === "events" && 
