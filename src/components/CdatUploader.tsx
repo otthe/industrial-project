@@ -3,7 +3,7 @@ import { Box, Button, LinearProgress, Typography } from "@mui/material"
 import { decodeRawBlock } from "../scripts/binaryCodec"
 import type { CdatReadSummary, SensorSampleChunk } from "../types"
 
-export const TARGET_OVERVIEW_SAMPLES = 4_000_000 //15_000_000
+export const TARGET_OVERVIEW_SAMPLES = 15_000_000 //15_000_000
 
 // Estimated samples per encoded byte from the provided reference CDAT file.
 const REFERENCE_FILE_BYTES = 7_035_996
@@ -50,12 +50,15 @@ export default function CdatUploader({
   const [loadTime, setLoadTime] = useState<number | null>(null)
   const startTimeRef = useRef<number | null>(null)
 
-  useEffect(() => () => {
-    workerRef.current?.terminate()
-    if (flushTimerRef.current !== null) {
-      window.clearTimeout(flushTimerRef.current)
-    }
-  }, [])
+  useEffect(
+    () => () => {
+      workerRef.current?.terminate()
+      if (flushTimerRef.current !== null) {
+        window.clearTimeout(flushTimerRef.current)
+      }
+    },
+    [],
+  )
 
   const flushPendingChunks = () => {
     if (flushTimerRef.current !== null) {
@@ -164,9 +167,12 @@ export default function CdatUploader({
             lastSampleIndexRef.current !== null &&
             decoded.indices[0] <= lastSampleIndexRef.current
           ) {
-            throw new Error("Decoded sample indexes must increase across blocks")
+            throw new Error(
+              "Decoded sample indexes must increase across blocks",
+            )
           }
-          lastSampleIndexRef.current = decoded.indices[decoded.indices.length - 1]
+          lastSampleIndexRef.current =
+            decoded.indices[decoded.indices.length - 1]
 
           if (!shouldAggregateRef.current) {
             pendingChunksRef.current.push(decoded)
@@ -198,7 +204,10 @@ export default function CdatUploader({
         } catch (blockError) {
           onProcessingFailed()
           discardPendingChunks()
-          const reason = blockError instanceof Error ? blockError.message : String(blockError)
+          const reason =
+            blockError instanceof Error
+              ? blockError.message
+              : String(blockError)
           setError(`Invalid encoded block: ${reason}`)
           setLoading(false)
           stopWorker()
@@ -229,7 +238,10 @@ export default function CdatUploader({
       console.error("Sensor file worker error:", event)
       onProcessingFailed()
       discardPendingChunks()
-      setError(event.message || "An unexpected error occurred while processing the file")
+      setError(
+        event.message ||
+          "An unexpected error occurred while processing the file",
+      )
       setLoading(false)
       stopWorker()
     }
