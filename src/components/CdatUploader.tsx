@@ -3,7 +3,7 @@ import { Box, Button, LinearProgress, Typography } from "@mui/material"
 import { decodeRawBlock } from "../scripts/binaryCodec"
 import type { CdatReadSummary, SensorSampleChunk } from "../types"
 
-export const TARGET_OVERVIEW_SAMPLES = 15_000_000
+export const TARGET_OVERVIEW_SAMPLES = 4_000_000 //15_000_000
 
 // Estimated samples per encoded byte from the provided reference CDAT file.
 const REFERENCE_FILE_BYTES = 7_035_996
