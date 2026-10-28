@@ -3,7 +3,7 @@ import SensorChart from "../../components/Chart"
 import type { CdatReadSummary } from "../../types"
 import Notes from "../../components/Notes"
 import Statistics from "../../components/Statistics"
-import { Box } from "@mui/material"
+import { AppBar, Box, Toolbar, Typography } from "@mui/material"
 import { useRef, useState } from "react"
 import { useSetAtom } from "jotai"
 import type { SensorChartHandle } from "../../components/Chart"
@@ -38,21 +38,30 @@ export default function Dashboard() {
     <Box sx={{
       display: "flex",
       flexDirection: "column",
-      height: "100%",
-      width: "100%"
+      minHeight: "100dvh",
+      width: "100%",
+      bgcolor: "#F1F5F9",
     }}>
-      <h1>ICT 2026</h1>
-      <CdatUploader
-        onProcessingStarted={() => {
-          setHasStartedProcessing(true)
-          setSummary(null)
-          chartRef.current?.clear()
-          resetSensorSelection()
-        }}
-        onProcessingFailed={() => chartRef.current?.clear()}
-        onSamplesDecoded={(chunks: SensorSampleChunk[]) => chartRef.current?.appendChunks(chunks)}
-        onProcessingComplete={setSummary}
-      />
+      <AppBar position="static" sx={{ bgcolor: "white"}}>
+        <Toolbar sx={{ 
+          justifyContent: "space-between",
+        }}>
+          <Typography variant="h4" sx={{color: "black"}}>
+            ICT 2026
+          </Typography>
+          <CdatUploader
+            onProcessingStarted={() => {
+              setHasStartedProcessing(true)
+              setSummary(null)
+              chartRef.current?.clear()
+              resetSensorSelection()
+            }}
+            onProcessingFailed={() => chartRef.current?.clear()}
+            onSamplesDecoded={(chunks: SensorSampleChunk[]) => chartRef.current?.appendChunks(chunks)}
+            onProcessingComplete={setSummary}
+          />
+        </Toolbar>
+      </AppBar>
 
       <Box sx={{
         display: "flex",
@@ -61,8 +70,8 @@ export default function Dashboard() {
         <Box sx={{
           display: "flex",
           flexDirection: "column",
-          width: "30vw",
-          maxWidth: 400
+          width: "30%",
+          maxWidth: 400,
         }}>
           {hasStartedProcessing && (
             <Notes
@@ -75,22 +84,35 @@ export default function Dashboard() {
         <Box sx={{
           display: "flex",
           flexDirection: "column",
-          width: "70vw"
+          alignItems: "center",
+          width: "70%",
+          boxSizing: "border-box",
+          gap: 2,
+          padding: 2
         }}>
-          <SensorChart ref={chartRef} />
           <Box sx={{
-            display: "flex",
-            justifyContent: "center"
+            bgcolor: "white",
+            borderRadius: 5,
+            width: "100%"
           }}>
-            <ChannelControls 
-              visible={visible} 
-              onChange={handleVisibilityChange}
-            />
+            <SensorChart ref={chartRef} />
+            <Box sx={{
+              display: "flex",
+              justifyContent: "center"
+            }}>
+              <ChannelControls 
+                visible={visible} 
+                onChange={handleVisibilityChange}
+              />
+            </Box>
           </Box>
+
           <Box sx={{
             display: "flex",
             flexDirection: "row",
-            height: "25vw",
+            height: "fit-content",
+            bgcolor: "white",
+            borderRadius: 5
           }}>
             {summary && <Statistics data={summary}/>}
           </Box>
