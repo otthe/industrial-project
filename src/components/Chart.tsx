@@ -10,6 +10,7 @@ export interface SensorChartHandle {
   appendChunks(chunks: SensorSampleChunk[]): void
   clear(): void
   setViewRange(startIndex: number, endIndex: number): void
+  setChannelVisible(channel: "CH1" | "CH2", visible: boolean): void
 }
 
 interface DataZoomEvent {
@@ -192,6 +193,12 @@ const SensorChart = forwardRef<SensorChartHandle>(
             type: "dataZoom",
             startValue: start,
             endValue: end,
+          })
+        },
+        setChannelVisible(channel, visible) {
+          chartRef.current?.getEchartsInstance().dispatchAction({
+            type: visible ? "legendSelect" : "legendUnSelect",
+            name: channel,
           })
         },
       }),

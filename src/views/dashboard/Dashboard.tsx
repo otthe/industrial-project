@@ -9,6 +9,10 @@ import { useSetAtom } from "jotai"
 import type { SensorChartHandle } from "../../components/Chart"
 import type { SensorSampleChunk } from "../../types"
 import { resetSensorSelectionAtom } from "../../atoms"
+import ChannelControls, {
+  type ChannelVisibility, 
+  type Channel
+} from "../../components/ChannelControls"
 
 export default function Dashboard() {
   const [hasStartedProcessing, setHasStartedProcessing] = useState(false)
@@ -16,6 +20,20 @@ export default function Dashboard() {
   const chartRef = useRef<SensorChartHandle>(null)
   const resetSensorSelection = useSetAtom(resetSensorSelectionAtom)
   
+  const [visible, setVisible] = useState<ChannelVisibility>({
+    CH1: true,
+    CH2: true,
+  })
+
+  function handleVisibilityChange(channel: Channel, checked: boolean) {
+    setVisible((current) => ({
+      ...current,
+      [channel]: checked,
+    }))
+
+    chartRef.current?.setChannelVisible(channel, checked)
+  }
+
   return (
     <Box sx={{
       display: "flex",
@@ -60,6 +78,15 @@ export default function Dashboard() {
           width: "70vw"
         }}>
           <SensorChart ref={chartRef} />
+          <Box sx={{
+            display: "flex",
+            justifyContent: "center"
+          }}>
+            <ChannelControls 
+              visible={visible} 
+              onChange={handleVisibilityChange}
+            />
+          </Box>
           <Box sx={{
             display: "flex",
             flexDirection: "row",
