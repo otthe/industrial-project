@@ -2,7 +2,7 @@ import StatisticBox from "./StatisticBox"
 import type { CdatReadSummary } from "../types"
 import { Box, Grid, Typography } from "@mui/material"
 import { useAtomValue } from "jotai"
-import { firstTimestampAtom, secondTimestampAtom } from "../atoms"
+import { firstTimestampAtom, peakCountsAtom, secondTimestampAtom } from "../atoms"
 
 interface StatisticsProps {
   data: CdatReadSummary
@@ -11,6 +11,7 @@ interface StatisticsProps {
 export default function Statistics({ data }: StatisticsProps) {
   const firstTimestamp = useAtomValue(firstTimestampAtom)
   const secondTimestamp = useAtomValue(secondTimestampAtom)
+  const peakCounts = useAtomValue(peakCountsAtom)
   const selectedRange = firstTimestamp === null || secondTimestamp === null
     ? "Select a range"
     : `${Math.min(firstTimestamp.index, secondTimestamp.index)}–${Math.max(firstTimestamp.index, secondTimestamp.index)}`
@@ -52,6 +53,12 @@ export default function Statistics({ data }: StatisticsProps) {
             title="Sample index range"
             value={selectedRange}
           />
+        </Grid>
+        <Grid size={6}>
+          <StatisticBox title="CH1 peaks" value={peakCounts?.ch1 ?? "—"} />
+        </Grid>
+        <Grid size={6}>
+          <StatisticBox title="CH2 peaks" value={peakCounts?.ch2 ?? "—"} />
         </Grid>
         <Grid size={6}>
           <StatisticBox title="Stat3" value="Sample indices" />

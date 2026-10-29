@@ -4,13 +4,23 @@ import { forwardRef, useImperativeHandle, useMemo, useRef } from "react"
 import { formatSampleTime } from "../scripts/sampleTime"
 import type { SampleTimestamp, SensorSampleChunk } from "../types"
 import { useStore } from "jotai"
-import { firstTimestampAtom, secondTimestampAtom } from "../atoms"
+import { firstTimestampAtom, peakCountsAtom, secondTimestampAtom } from "../atoms"
+import {
+  detectPeaks,
+  type ChannelPeakMaps,
+  type PeakDetectionOptions,
+} from "../scripts/peakDetection"
 
 export interface SensorChartHandle {
   appendChunks(chunks: SensorSampleChunk[]): void
   clear(): void
   setViewRange(startIndex: number, endIndex: number): void
   setChannelVisible(channel: "CH1" | "CH2", visible: boolean): void
+  detectPeaks(
+    fromIndex: number,
+    toIndex: number,
+    options?: Partial<PeakDetectionOptions>,
+  ): ChannelPeakMaps
 }
 
 interface DataZoomEvent {
@@ -96,6 +106,10 @@ const SensorChart = forwardRef<SensorChartHandle>(
   function SensorChart(_props, ref) {
     const chartRef = useRef<ReactECharts>(null)
     const chunksRef = useRef<SensorSampleChunk[]>([])
+    const peakMapsRef = useRef<ChannelPeakMaps>({
+      ch1: new Map(),
+      ch2: new Map(),
+    })
     const dataExtentRef = useRef<[number, number] | null>(null)
     const viewedRangeRef = useRef<[number, number] | null>(null)
     const redrawTimerRef = useRef<number | null>(null)
@@ -105,13 +119,33 @@ const SensorChart = forwardRef<SensorChartHandle>(
       return { time: formatSampleTime(index), index }
     }
 
-    const useViewedArea = () => {
+    const runPeakDetection = (
+      startIndex: number,
+      endIndex: number,
+      options?: Partial<PeakDetectionOptions>,
+    ) => {
+      const peaks = detectPeaks(
+        chunksRef.current,
+        startIndex,
+        endIndex,
+        options,
+      )
+      peakMapsRef.current = peaks
+      store.set(peakCountsAtom, {
+        ch1: peaks.ch1.size,
+        ch2: peaks.ch2.size,
+      })
+      return peaks
+    }
+
+    const updateViewedArea = () => {
       const range = viewedRangeRef.current
       if (range === null) return
       const startIndex = Math.min(range[0], range[1])
       const endIndex = Math.max(range[0], range[1])
       store.set(firstTimestampAtom, createSampleTimestamp(startIndex))
       store.set(secondTimestampAtom, createSampleTimestamp(endIndex))
+      runPeakDetection(startIndex, endIndex)
     }
 
     const redraw = () => {
@@ -172,6 +206,8 @@ const SensorChart = forwardRef<SensorChartHandle>(
         },
         clear() {
           chunksRef.current = []
+          peakMapsRef.current = { ch1: new Map(), ch2: new Map() }
+          store.set(peakCountsAtom, null)
           dataExtentRef.current = null
           viewedRangeRef.current = null
           if (redrawTimerRef.current !== null) {
@@ -200,6 +236,9 @@ const SensorChart = forwardRef<SensorChartHandle>(
             type: visible ? "legendSelect" : "legendUnSelect",
             name: channel,
           })
+        },
+        detectPeaks(fromIndex, toIndex, options) {
+          return runPeakDetection(fromIndex, toIndex, options)
         },
       }),
       [],
@@ -240,7 +279,6 @@ const SensorChart = forwardRef<SensorChartHandle>(
 
     const onEvents = {
       datazoom: (event: DataZoomEvent) => {
-        useViewedArea()
         const zoom = event.batch?.[0] ?? event
         const extent = dataExtentRef.current
 
@@ -257,6 +295,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
             extent[0] + (span * zoom.end) / 100,
           ]
         }
+        updateViewedArea()
         scheduleRedraw(40)
       },
     }
