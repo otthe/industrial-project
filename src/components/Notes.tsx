@@ -16,8 +16,9 @@ export default function Notes({ onLocateAnnotation }: NotesProps) {
     return (
         <Box sx={{
             textAlign: "left",
-            backgroundColor: "gainsboro",
-            minHeight: "100dvh",
+            backgroundColor: "white",
+            borderTop: 1,
+            height: "100vh",
             overflowY: "scroll",
         }}>
             <Typography variant="h4" sx={{

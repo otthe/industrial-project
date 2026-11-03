@@ -19,8 +19,8 @@ export default function Statistics({ data, type }: StatisticsProps) {
     return (
       <Box
         sx={{
-          width: "50%",
-          paddingLeft: 10,
+          width: "100%",
+          padding: 3
         }}
       >
         <Typography
@@ -32,17 +32,17 @@ export default function Statistics({ data, type }: StatisticsProps) {
         >
           Statistics
         </Typography>
-        <Grid container spacing={2}>
-          <Grid size={6}>
+        <Grid container spacing={1}>
+          <Grid size={3}>
             <StatisticBox title="Stat 1" value={data.written} />
           </Grid>
-          <Grid size={6}>
+          <Grid size={3}>
             <StatisticBox
               title="Sample index range"
               value={selectedRange}
             />
           </Grid>
-          <Grid size={6}>
+          <Grid size={3}>
             <StatisticBox title="Stat3" value="Sample indices" />
           </Grid>
         </Grid>
@@ -52,8 +52,8 @@ export default function Statistics({ data, type }: StatisticsProps) {
     return (
       <Box
         sx={{
-          width: "50%",
-          paddingLeft: 10,
+          width: "100%",
+          padding: 3
         }}
       >
         <Typography
@@ -66,18 +66,28 @@ export default function Statistics({ data, type }: StatisticsProps) {
           Selected Area Statistics
         </Typography>
         <Grid container spacing={2}>
-          <Grid size={6}>
+          <Grid size={3}>
             <StatisticBox title="Stat 1" value={data.written} />
           </Grid>
-          <Grid size={6}>
+          <Grid size={3}>
             <StatisticBox
               title="Sample index range"
               value={selectedRange}
             />
           </Grid>
-          <Grid size={6}>
+          <Grid size={3}>
             <StatisticBox title="Stat3" value="Sample indices" />
           </Grid>
+          <Grid size={3}>
+            <StatisticBox title="Stat3" value="Sample indices" />
+          </Grid>
+          <Grid size={3}>
+            <StatisticBox title="Stat3" value="Sample indices" />
+          </Grid>
+          <Grid size={3}>
+            <StatisticBox title="Stat3" value="Sample indices" />
+          </Grid>
+
         </Grid>
       </Box>
     )

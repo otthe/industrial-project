@@ -13,7 +13,7 @@ export default function StatisticBox({title, value}: StatisticBoxProps) {
             maxHeight: 100
         }}>
             <CardContent>
-                <Typography gutterBottom variant="h5">
+                <Typography gutterBottom variant="h6">
                     {title}
                 </Typography>
                 <Typography variant="body2">

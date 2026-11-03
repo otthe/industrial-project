@@ -71,7 +71,7 @@ export default function Dashboard() {
           display: "flex",
           flexDirection: "column",
           width: "30%",
-          maxWidth: 400,
+          maxWidth: 400
         }}>
           {hasStartedProcessing && (
             <Notes
@@ -109,7 +109,9 @@ export default function Dashboard() {
           
           <Stack direction="row" spacing={2} sx={{
             justifyContent: "space-between",
-            width: "100%"
+            width: "100%",
+            height: "100vh",
+            flex: 1
           }}>
             <Box sx={{
               display: "flex",
