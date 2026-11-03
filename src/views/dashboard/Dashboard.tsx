@@ -115,7 +115,6 @@ export default function Dashboard() {
           }}>
             <Box sx={{
               display: "flex",
-              flexDirection: "row",
               height: "100%",
               width: "100%",
               bgcolor: "white",
@@ -125,7 +124,6 @@ export default function Dashboard() {
             </Box>
             <Box sx={{
               display: "flex",
-              flexDirection: "row",
               height: "100%",
               width: "100%",
               bgcolor: "white",

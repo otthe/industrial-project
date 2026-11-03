@@ -10,10 +10,20 @@ export default function StatisticBox({title, value}: StatisticBoxProps) {
         <Card variant="outlined" sx={{
             textAlign: "left",
             maxWidth: 200,
-            maxHeight: 100
+            height: 100,
+            borderRadius: 2.5
         }}>
-            <CardContent>
-                <Typography gutterBottom variant="h6">
+            <CardContent sx={{
+                padding: 1,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                height: "100%"
+            }}>
+                <Typography variant="h3" sx={{
+                    fontSize: 20,
+                    fontWeight: "bold"
+                }}>
                     {title}
                 </Typography>
                 <Typography variant="body2">

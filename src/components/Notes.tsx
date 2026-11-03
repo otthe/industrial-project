@@ -20,6 +20,7 @@ export default function Notes({ onLocateAnnotation }: NotesProps) {
             borderTop: 1,
             height: "100vh",
             overflowY: "scroll",
+            paddingLeft: 3
         }}>
             <Typography variant="h4" sx={{
                 color: "black"
