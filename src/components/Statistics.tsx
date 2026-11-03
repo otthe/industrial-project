@@ -5,58 +5,82 @@ import { useAtomValue } from "jotai"
 import { firstTimestampAtom, secondTimestampAtom } from "../atoms"
 
 interface StatisticsProps {
-  data: CdatReadSummary
+  data: CdatReadSummary,
+  type: "all" | "area"
 }
 
-export default function Statistics({ data }: StatisticsProps) {
+export default function Statistics({ data, type }: StatisticsProps) {
   const firstTimestamp = useAtomValue(firstTimestampAtom)
   const secondTimestamp = useAtomValue(secondTimestampAtom)
   const selectedRange = firstTimestamp === null || secondTimestamp === null
     ? "Select a range"
     : `${Math.min(firstTimestamp.index, secondTimestamp.index)}–${Math.max(firstTimestamp.index, secondTimestamp.index)}`
-  return (
-    <Box
-      sx={{
-        width: "50%",
-        paddingLeft: 10,
-      }}
-    >
-      <Grid container spacing={2}>
-        <Grid size={6}>
-          <Typography
-            variant="h5"
-            sx={{
-              color: "black",
-              textAlign: "left",
-            }}
-          >
-            Statistics
-          </Typography>
+  if(type == "all") {
+    return (
+      <Box
+        sx={{
+          width: "50%",
+          paddingLeft: 10,
+        }}
+      >
+        <Typography
+          variant="h5"
+          sx={{
+            color: "black",
+            textAlign: "left",
+          }}
+        >
+          Statistics
+        </Typography>
+        <Grid container spacing={2}>
+          <Grid size={6}>
+            <StatisticBox title="Stat 1" value={data.written} />
+          </Grid>
+          <Grid size={6}>
+            <StatisticBox
+              title="Sample index range"
+              value={selectedRange}
+            />
+          </Grid>
+          <Grid size={6}>
+            <StatisticBox title="Stat3" value="Sample indices" />
+          </Grid>
         </Grid>
-        <Grid size={6}>
-          <Typography
-            variant="h5"
-            sx={{
-              color: "black",
-              textAlign: "left",
-            }}
-          >
-            Selected Area Statistics
-          </Typography>
+      </Box>
+    )
+  } else {
+    return (
+      <Box
+        sx={{
+          width: "50%",
+          paddingLeft: 10,
+        }}
+      >
+        <Typography
+          variant="h5"
+          sx={{
+            color: "black",
+            textAlign: "left",
+          }}
+        >
+          Selected Area Statistics
+        </Typography>
+        <Grid container spacing={2}>
+          <Grid size={6}>
+            <StatisticBox title="Stat 1" value={data.written} />
+          </Grid>
+          <Grid size={6}>
+            <StatisticBox
+              title="Sample index range"
+              value={selectedRange}
+            />
+          </Grid>
+          <Grid size={6}>
+            <StatisticBox title="Stat3" value="Sample indices" />
+          </Grid>
         </Grid>
-        <Grid size={6}>
-          <StatisticBox title="Stat 1" value={data.written} />
-        </Grid>
-        <Grid size={6}>
-          <StatisticBox
-            title="Sample index range"
-            value={selectedRange}
-          />
-        </Grid>
-        <Grid size={6}>
-          <StatisticBox title="Stat3" value="Sample indices" />
-        </Grid>
-      </Grid>
-    </Box>
-  )
+      </Box>
+    )
+  }
+  
 }

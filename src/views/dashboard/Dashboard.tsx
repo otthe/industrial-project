@@ -3,7 +3,7 @@ import SensorChart from "../../components/Chart"
 import type { CdatReadSummary } from "../../types"
 import Notes from "../../components/Notes"
 import Statistics from "../../components/Statistics"
-import { AppBar, Box, Toolbar, Typography } from "@mui/material"
+import { AppBar, Box, Stack, Toolbar, Typography } from "@mui/material"
 import { useRef, useState } from "react"
 import { useSetAtom } from "jotai"
 import type { SensorChartHandle } from "../../components/Chart"
@@ -106,16 +106,34 @@ export default function Dashboard() {
               />
             </Box>
           </Box>
-
-          <Box sx={{
-            display: "flex",
-            flexDirection: "row",
-            height: "fit-content",
-            bgcolor: "white",
-            borderRadius: 5
+          
+          <Stack direction="row" spacing={2} sx={{
+            justifyContent: "space-between",
+            width: "100%"
           }}>
-            {summary && <Statistics data={summary}/>}
-          </Box>
+            <Box sx={{
+              display: "flex",
+              flexDirection: "row",
+              height: "100%",
+              width: "100%",
+              bgcolor: "white",
+              borderRadius: 5
+            }}>
+              {summary && <Statistics data={summary} type="all"/>}
+            </Box>
+            <Box sx={{
+              display: "flex",
+              flexDirection: "row",
+              height: "100%",
+              width: "100%",
+              bgcolor: "white",
+              borderRadius: 5
+            }}>
+              {summary && <Statistics data={summary} type="area"/>}
+            </Box>
+          </Stack>
+
+          
         </Box>
       </Box>
     </Box>
