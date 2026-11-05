@@ -20,14 +20,23 @@ export interface ChannelPeakMaps {
   ch2: Map<number, DetectedPeak>
 }
 
+/**
+ * Tune paremeters accordingly:
+ * triggertDeviation: The minimum deviation from the baseline to consider a peak has started.
+ * onsetDeviation: The maximum deviation from the baseline to consider a sample as part of the peak onset.
+ * returnDeviation: The maximum deviation from the baseline to consider a sample as part of the peak return.
+ * lookbackSamples: The number of previous samples to consider when determining the peak onset.
+ * baselineLearningRate: The rate at which the baseline is updated based on new samples.
+ * endConfirmationSamples: The number of consecutive samples below the return deviation required to confirm the end of a peak.
+ */
 export const ch2PeakDetectionOptions: Readonly<PeakDetectionOptions> =
   Object.freeze({
     triggerDeviation: 60,
     onsetDeviation: 3,
-    returnDeviation: 3,
-    lookbackSamples: 100,
+    returnDeviation: 10,
+    lookbackSamples: 8,
     baselineLearningRate: 0.01,
-    endConfirmationSamples: 1,
+    endConfirmationSamples: 3,
   })
 
 export const ch1PeakDetectionOptions: Readonly<PeakDetectionOptions> =

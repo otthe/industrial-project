@@ -4,7 +4,11 @@ import { forwardRef, useImperativeHandle, useMemo, useRef } from "react"
 import { formatSampleTime } from "../scripts/sampleTime"
 import type { SampleTimestamp, SensorSampleChunk } from "../types"
 import { useStore } from "jotai"
-import { firstTimestampAtom, peakCountsAtom, secondTimestampAtom } from "../atoms"
+import {
+  firstTimestampAtom,
+  peakCountsAtom,
+  secondTimestampAtom,
+} from "../atoms"
 import {
   detectPeaks,
   type ChannelPeakMaps,
@@ -42,6 +46,33 @@ function lowerBound(arr: Float64Array, value: number) {
     else hi = mid
   }
   return lo
+}
+
+function createPeakMarkerData(peaks: ChannelPeakMaps["ch1"]) {
+  return Array.from(peaks).flatMap(([startIndex, peak]) => [
+    { xAxis: startIndex, label: { show: false } },
+    { xAxis: peak.endIndex, label: { show: false } },
+    [
+      {
+        xAxis: startIndex,
+        yAxis: peak.maxValue,
+        name: `${peak.length} samples`,
+        label: {
+          show: true,
+          position: "middle",
+          formatter: `${peak.length} samples`,
+          backgroundColor: "rgba(255, 255, 255, 0.8)",
+          padding: [2, 4],
+        },
+      },
+      {
+        xAxis: peak.endIndex,
+        yAxis: peak.maxValue,
+        symbol: "arrow",
+        label: { show: false },
+      },
+    ],
+  ])
 }
 
 // Min/max decimation across a sorted list of chunks.
@@ -82,8 +113,14 @@ function decimate(
       const vals = chunks[ci][channel]
       while (i < idx.length && idx[i] < edge) {
         const v = vals[i]
-        if (v < min) { min = v; minX = idx[i] }
-        if (v > max) { max = v; maxX = idx[i] }
+        if (v < min) {
+          min = v
+          minX = idx[i]
+        }
+        if (v > max) {
+          max = v
+          maxX = idx[i]
+        }
         any = true
         i++
       }
@@ -135,6 +172,30 @@ const SensorChart = forwardRef<SensorChartHandle>(
         ch1: peaks.ch1.size,
         ch2: peaks.ch2.size,
       })
+      chartRef.current?.getEchartsInstance().setOption({
+        series: [
+          {
+            name: "CH1",
+            markLine: {
+              silent: true,
+              symbol: "none",
+              label: { show: true, color: "#5470c6" },
+              lineStyle: { color: "#5470c6", type: "solid" },
+              data: createPeakMarkerData(peaks.ch1),
+            },
+          },
+          {
+            name: "CH2",
+            markLine: {
+              silent: true,
+              symbol: "none",
+              label: { show: true, color: "#cc7575" },
+              lineStyle: { color: "#cc7575", type: "solid" },
+              data: createPeakMarkerData(peaks.ch2),
+            },
+          },
+        ],
+      })
       return peaks
     }
 
@@ -162,8 +223,14 @@ const SensorChart = forwardRef<SensorChartHandle>(
       chart.setOption({
         xAxis: { min: extent[0], max: extent[1] },
         series: [
-          { name: "CH1", data: decimate(chunks, "ch1", from - pad, to + pad, pixels) },
-          { name: "CH2", data: decimate(chunks, "ch2", from - pad, to + pad, pixels) },
+          {
+            name: "CH1",
+            data: decimate(chunks, "ch1", from - pad, to + pad, pixels),
+          },
+          {
+            name: "CH2",
+            data: decimate(chunks, "ch2", from - pad, to + pad, pixels),
+          },
         ],
       })
     }
@@ -192,8 +259,14 @@ const SensorChart = forwardRef<SensorChartHandle>(
             if (dataExtentRef.current === null) {
               dataExtentRef.current = [first, last]
             } else {
-              dataExtentRef.current[0] = Math.min(dataExtentRef.current[0], first)
-              dataExtentRef.current[1] = Math.max(dataExtentRef.current[1], last)
+              dataExtentRef.current[0] = Math.min(
+                dataExtentRef.current[0],
+                first,
+              )
+              dataExtentRef.current[1] = Math.max(
+                dataExtentRef.current[1],
+                last,
+              )
             }
           }
 
@@ -216,8 +289,8 @@ const SensorChart = forwardRef<SensorChartHandle>(
           }
           chartRef.current?.getEchartsInstance().setOption({
             series: [
-              { name: "CH1", data: [] },
-              { name: "CH2", data: [] },
+              { name: "CH1", data: [], markLine: { data: [] } },
+              { name: "CH2", data: [], markLine: { data: [] } },
             ],
           })
         },
@@ -266,7 +339,8 @@ const SensorChart = forwardRef<SensorChartHandle>(
             bottom: 10,
             filterMode: "none",
             showDataShadow: false, // shadow would be built from the decimated view only
-            labelFormatter: (sampleIndex: number) => formatSampleTime(sampleIndex),
+            labelFormatter: (sampleIndex: number) =>
+              formatSampleTime(sampleIndex),
           },
         ],
         series: [
@@ -282,7 +356,10 @@ const SensorChart = forwardRef<SensorChartHandle>(
         const zoom = event.batch?.[0] ?? event
         const extent = dataExtentRef.current
 
-        if (typeof zoom.startValue === "number" && typeof zoom.endValue === "number") {
+        if (
+          typeof zoom.startValue === "number" &&
+          typeof zoom.endValue === "number"
+        ) {
           viewedRangeRef.current = [zoom.startValue, zoom.endValue]
         } else if (
           extent !== null &&
@@ -314,12 +391,6 @@ const SensorChart = forwardRef<SensorChartHandle>(
 )
 
 export default SensorChart
-
-
-
-
-
-
 
 // import ReactECharts from "echarts-for-react"
 // import { Box } from "@mui/material"
