@@ -56,11 +56,11 @@ function createPeakMarkerData(peaks: ChannelPeakMaps["ch1"]) {
       {
         xAxis: startIndex,
         yAxis: peak.maxValue,
-        name: `${peak.length} samples`,
+        name: `${peak.length} ms`,
         label: {
           show: true,
           position: "middle",
-          formatter: `${peak.length} samples`,
+          formatter: `${peak.length} ms`,
           backgroundColor: "rgba(255, 255, 255, 0.8)",
           padding: [2, 4],
         },
@@ -83,60 +83,109 @@ function decimate(
   to: number,
   pixels: number,
 ): Point[] {
-  const out: Point[] = []
-  if (chunks.length === 0 || to <= from) return out
-
-  // first chunk whose last index >= from
-  let lo = 0
-  let hi = chunks.length
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1
-    const idx = chunks[mid].indices
-    if (idx[idx.length - 1] < from) lo = mid + 1
-    else hi = mid
+  if (chunks.length === 0 || to <= from || pixels <= 0) {
+    return []
   }
-  let ci = lo
-  if (ci >= chunks.length) return out
-  let i = lowerBound(chunks[ci].indices, from)
 
   const bucketWidth = (to - from) / pixels
+  const out: Point[] = []
+
+  let ci = 0
+  let i = 0
+
+  while (ci < chunks.length && chunks[ci].indices.length === 0) {
+    ci++
+  }
+
+  if (ci >= chunks.length) return []
+
+  i = lowerBound(chunks[ci].indices, from)
+
+  let firstPoint: Point | null = null
+  let lastPoint: Point | null = null
+
   for (let p = 0; p < pixels; p++) {
-    const edge = from + (p + 1) * bucketWidth
-    let min = Infinity
-    let max = -Infinity
-    let minX = 0
-    let maxX = 0
-    let any = false
+    const edge = p === pixels - 1 ? to : from + (p + 1) * bucketWidth
+
+    let min: Point | null = null
+    let max: Point | null = null
 
     while (ci < chunks.length) {
-      const idx = chunks[ci].indices
-      const vals = chunks[ci][channel]
-      while (i < idx.length && idx[i] < edge) {
-        const v = vals[i]
-        if (v < min) {
-          min = v
-          minX = idx[i]
+      const chunk = chunks[ci]
+      const indices = chunk.indices
+      const values = chunk[channel]
+
+      while (i < indices.length) {
+        const x = indices[i]
+
+        if (p === pixels - 1 ? x > edge : x >= edge) {
+          break
         }
-        if (v > max) {
-          max = v
-          maxX = idx[i]
+
+        const point: Point = [x, values[i]]
+
+        if (firstPoint === null) {
+          firstPoint = point
         }
-        any = true
+        lastPoint = point
+
+        if (min === null || point[1] < min[1]) min = point
+        if (max === null || point[1] > max[1]) max = point
+
         i++
       }
-      if (i < idx.length) break
+
+      if (i < indices.length) break
+
       ci++
-      i = 0
+
+      while (ci < chunks.length && chunks[ci].indices.length === 0) {
+        ci++
+      }
+
+      if (ci >= chunks.length) break
+
+      i = lowerBound(chunks[ci].indices, from + p * bucketWidth)
     }
 
-    if (any) {
-      if (minX === maxX) out.push([minX, min])
-      else if (minX < maxX) out.push([minX, min], [maxX, max])
-      else out.push([maxX, max], [minX, min])
+    if (min !== null && max !== null) {
+      if (min[0] <= max[0]) {
+        out.push(min)
+        if (max[0] !== min[0]) out.push(max)
+      } else {
+        out.push(max, min)
+      }
     }
-    if (ci >= chunks.length) break
   }
-  return out
+
+  if (firstPoint === null || lastPoint === null) {
+    return []
+  }
+
+  // Varmistetaan, että ensimmäinen ja viimeinen todellinen näyte säilyvät.
+  out.push(firstPoint, lastPoint)
+
+  out.sort((a, b) => a[0] - b[0])
+
+  // Poistetaan saman x-koordinaatin duplikaatit.
+  const result: Point[] = []
+
+  for (const point of out) {
+    if (result.length === 0 || result[result.length - 1][0] !== point[0]) {
+      result.push(point)
+    }
+  }
+
+  // Jatketaan käyrää näkyvän alueen vasempaan ja oikeaan reunaan.
+  if (firstPoint[0] > from) {
+    result.unshift([from, firstPoint[1]])
+  }
+
+  if (lastPoint[0] < to) {
+    result.push([to, lastPoint[1]])
+  }
+
+  return result
 }
 
 const SensorChart = forwardRef<SensorChartHandle>(
@@ -216,20 +265,18 @@ const SensorChart = forwardRef<SensorChartHandle>(
       if (!chart || !extent) return
 
       const [from, to] = viewedRangeRef.current ?? extent
-      const pad = (to - from) * 0.02
       const pixels = Math.max(200, chart.getWidth())
-      const chunks = chunksRef.current
 
       chart.setOption({
         xAxis: { min: extent[0], max: extent[1] },
         series: [
           {
             name: "CH1",
-            data: decimate(chunks, "ch1", from - pad, to + pad, pixels),
+            data: decimate(chunksRef.current, "ch1", from, to, pixels),
           },
           {
             name: "CH2",
-            data: decimate(chunks, "ch2", from - pad, to + pad, pixels),
+            data: decimate(chunksRef.current, "ch2", from, to, pixels),
           },
         ],
       })
@@ -391,234 +438,3 @@ const SensorChart = forwardRef<SensorChartHandle>(
 )
 
 export default SensorChart
-
-// import ReactECharts from "echarts-for-react"
-// import { Box } from "@mui/material"
-// import {
-//   forwardRef,
-//   useImperativeHandle,
-//   useMemo,
-//   useRef,
-//   useState,
-// } from "react"
-// import { formatSampleTime } from "../scripts/sampleTime"
-// import type { SampleTimestamp, SensorSampleChunk } from "../types"
-// import { useStore } from "jotai"
-// import { firstTimestampAtom, secondTimestampAtom } from "../atoms"
-
-// export interface SensorChartHandle {
-//   appendChunks(chunks: SensorSampleChunk[]): void
-//   clear(): void
-//   setViewRange(startIndex: number, endIndex: number): void
-// }
-
-// interface DataZoomEvent {
-//   start?: number
-//   end?: number
-//   startValue?: number
-//   endValue?: number
-//   batch?: DataZoomEvent[]
-// }
-
-// const SensorChart = forwardRef<SensorChartHandle>(
-//   function SensorChart(_props, ref) {
-//     const chartRef = useRef<ReactECharts>(null)
-//     const [chunks, setChunks] = useState<SensorSampleChunk[]>([])
-//     const dataExtentRef = useRef<[number, number] | null>(null)
-//     const viewedRangeRef = useRef<[number, number] | null>(null)
-//     const store = useStore()
-
-//     function createSampleTimestamp(index: number): SampleTimestamp {
-//       return { time: formatSampleTime(index), index }
-//     }
-
-//     const useViewedArea = () => {
-//       const range = viewedRangeRef.current
-//       if (range === null) return
-
-//       const startIndex = Math.min(range[0], range[1])
-//       const endIndex = Math.max(range[0], range[1])
-//       store.set(firstTimestampAtom, createSampleTimestamp(startIndex))
-//       store.set(secondTimestampAtom, createSampleTimestamp(endIndex))
-//     }
-
-//     useImperativeHandle(
-//       ref,
-//       () => ({
-//         appendChunks(newChunks) {
-//           const previousExtent = dataExtentRef.current
-//           const wasShowingFullExtent =
-//             previousExtent !== null &&
-//             viewedRangeRef.current !== null &&
-//             viewedRangeRef.current[0] === previousExtent[0] &&
-//             viewedRangeRef.current[1] === previousExtent[1]
-
-//           for (const chunk of newChunks) {
-//             if (chunk.indices.length === 0) continue
-//             const firstIndex = chunk.indices[0]
-//             const lastIndex = chunk.indices[chunk.indices.length - 1]
-//             if (dataExtentRef.current === null) {
-//               dataExtentRef.current = [firstIndex, lastIndex]
-//             } else {
-//               dataExtentRef.current[0] = Math.min(
-//                 dataExtentRef.current[0],
-//                 firstIndex,
-//               )
-//               dataExtentRef.current[1] = Math.max(
-//                 dataExtentRef.current[1],
-//                 lastIndex,
-//               )
-//             }
-//           }
-
-//           if (wasShowingFullExtent || viewedRangeRef.current === null) {
-//             viewedRangeRef.current = dataExtentRef.current
-//               ? [...dataExtentRef.current]
-//               : null
-//           }
-//           setChunks((current) => [...current, ...newChunks])
-//         },
-//         clear() {
-//           setChunks([])
-//           dataExtentRef.current = null
-//           viewedRangeRef.current = null
-//         },
-//         setViewRange(startIndex, endIndex) {
-//           const start = Math.min(startIndex, endIndex)
-//           const end = Math.max(startIndex, endIndex)
-//           chartRef.current?.getEchartsInstance().dispatchAction({
-//             type: "dataZoom",
-//             startValue: start,
-//             endValue: end,
-//           })
-//           viewedRangeRef.current = [start, end]
-//         },
-//       }),
-//       [],
-//     )
-
-//     const { ch1Data, ch2Data } = useMemo(() => {
-//       const ch1: Array<[number, number]> = []
-//       const ch2: Array<[number, number]> = []
-//       for (const chunk of chunks) {
-//         for (let i = 0; i < chunk.indices.length; i++) {
-//           ch1.push([chunk.indices[i], chunk.ch1[i]])
-//           ch2.push([chunk.indices[i], chunk.ch2[i]])
-//         }
-//       }
-//       return { ch1Data: ch1, ch2Data: ch2 }
-//     }, [chunks])
-
-//     const option = {
-//       animation: false,
-
-//       tooltip: {
-//         trigger: "axis",
-//       },
-
-//       legend: {
-//         data: ["CH1", "CH2"],
-//       },
-
-//       xAxis: {
-//         type: "value",
-//         name: "Time (hh:mm:ss.mm)",
-//         axisLabel: {
-//           formatter: (sampleIndex: number) => formatSampleTime(sampleIndex),
-//         },
-//       },
-
-//       yAxis: {
-//         type: "value",
-//         name: "Value",
-//         min: 200,
-//         max: 1600,
-//       },
-
-//       dataZoom: [
-//         {
-//           type: "inside",
-//           filterMode: "filter",
-//         },
-//         {
-//           type: "slider",
-//           showDataShadow: true,
-//           height: 40,
-//           bottom: 10,
-//           filterMode: "filter",
-//           sampling: "minmax",
-//           labelFormatter: (sampleIndex: number) =>
-//             formatSampleTime(sampleIndex),
-//           dataBackground: {
-//             lineStyle: { color: "#607d8b", width: 1 },
-//             areaStyle: { color: "rgba(96, 125, 139, 0.18)" },
-//           },
-//           selectedDataBackground: {
-//             lineStyle: { color: "#1976d2", width: 1 },
-//             areaStyle: { color: "rgba(25, 118, 210, 0.28)" },
-//           },
-//         },
-//       ],
-
-//       series: [
-//         {
-//           name: "CH1",
-//           type: "line",
-//           showSymbol: false,
-//           sampling: "minmax",
-//           data: ch1Data,
-//         },
-//         {
-//           name: "CH2",
-//           type: "line",
-//           showSymbol: false,
-//           sampling: "minmax",
-//           data: ch2Data,
-//         },
-//       ],
-//     }
-
-//     const onEvents = {
-//       datazoom: (event: DataZoomEvent) => {
-//         useViewedArea()
-//         const zoom = event.batch?.[0] ?? event
-//         if (
-//           typeof zoom.startValue === "number" &&
-//           typeof zoom.endValue === "number"
-//         ) {
-//           viewedRangeRef.current = [zoom.startValue, zoom.endValue]
-//           return
-//         }
-
-//         const extent = dataExtentRef.current
-//         if (
-//           extent !== null &&
-//           typeof zoom.start === "number" &&
-//           typeof zoom.end === "number"
-//         ) {
-//           const span = extent[1] - extent[0]
-//           viewedRangeRef.current = [
-//             extent[0] + (span * zoom.start) / 100,
-//             extent[0] + (span * zoom.end) / 100,
-//           ]
-//         }
-//       },
-//     }
-
-//     return (
-//       <Box sx={{ position: "relative", width: "100%", height: 600 }}>
-//         <ReactECharts
-//           ref={chartRef}
-//           option={option}
-//           onEvents={onEvents}
-//           style={{
-//             width: "100%",
-//             height: "100%",
-//           }}
-//         />
-//       </Box>
-//     )
-//   },
-// )
-
-// export default SensorChart
