@@ -35,3 +35,9 @@
     background-color: gainsboro;
     flex: 1;
 }
+
+.topbarButtons {
+    display: flex;
+    flex-direction: row;
+    gap: 2rem;
+}

@@ -14,7 +14,7 @@ interface CdatUploaderProps {
   onProcessingStarted: () => void
   onProcessingFailed: () => void
   onSamplesDecoded: (chunks: SensorSampleChunk[]) => void
-  onProcessingComplete: (summary: CdatReadSummary) => void
+  onProcessingComplete: () => void
 }
 
 type WorkerMessage =
@@ -222,7 +222,7 @@ export default function CdatUploader({
         setLoadTime(elapsed)
         setProgress(1)
         setLoading(false)
-        onProcessingComplete(message.summary)
+        onProcessingComplete()
         stopWorker()
         return
       }

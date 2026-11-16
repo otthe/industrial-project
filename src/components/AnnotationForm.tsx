@@ -1,67 +1,82 @@
-import { Button, Card, CardContent, TextField, Typography } from "@mui/material";
-import { useAtomValue, useSetAtom } from "jotai";
-import { annotationsAtom, firstTimestampAtom, secondTimestampAtom, creatingTimestampAtom } from "../atoms";
-import type { Annotation } from "../types";
-import { useState } from "react";
+import { Button, Card, CardContent, TextField, Typography } from "@mui/material"
+import { useAtomValue, useSetAtom } from "jotai"
+import {
+  annotationsAtom,
+  firstTimestampAtom,
+  secondTimestampAtom,
+  creatingTimestampAtom,
+} from "../atoms"
+import type { Annotation } from "../types"
+import { useState } from "react"
 
 export default function AnnotationForm() {
-    const [title, setTitle] = useState<string>("");
-    const [desc, setDesc] = useState<string>("");
+  const [title, setTitle] = useState<string>("")
+  const [desc, setDesc] = useState<string>("")
 
-    const firstTimestamp = useAtomValue(firstTimestampAtom);
-    const setFirstTimestamp = useSetAtom(firstTimestampAtom);
-    const secondTimestamp = useAtomValue(secondTimestampAtom);
-    const setSecondTimestamp = useSetAtom(secondTimestampAtom);
-    const setAnnotations = useSetAtom(annotationsAtom);
-    const setCreatingtimestamps = useSetAtom(creatingTimestampAtom);
+  const firstTimestamp = useAtomValue(firstTimestampAtom)
+  const setFirstTimestamp = useSetAtom(firstTimestampAtom)
+  const secondTimestamp = useAtomValue(secondTimestampAtom)
+  const setSecondTimestamp = useSetAtom(secondTimestampAtom)
+  const setAnnotations = useSetAtom(annotationsAtom)
+  const setCreatingtimestamps = useSetAtom(creatingTimestampAtom)
 
-    return(
-        <Card variant="outlined" sx={{
-            textAlign: "left",
-            marginBottom: 2,
-            border: "solid 2px"
-        }}>
-            <CardContent>
-                <TextField id="title" label="title" 
-                    variant="outlined" onChange={(event) => 
-                        setTitle(event.target.value)}
-                />
-                <Typography variant="body2" sx={{marginTop: 1}}>
-                    start time: {firstTimestamp?.time ?? "null"}
-                </Typography>
-                <Typography variant="body2" sx={{marginBottom: 1}}>
-                    end time: {secondTimestamp?.time ?? "null"}
-                </Typography>
-                <TextField id="comment" label="comment" 
-                    multiline rows={3}
-                        onChange={(event) => 
-                        setDesc(event.target.value)}
-                />
+  return (
+    <Card
+      variant="outlined"
+      sx={{
+        textAlign: "left",
+        marginBottom: 2,
+        border: "solid 2px",
+      }}
+    >
+      <CardContent>
+        <TextField
+          id="title"
+          label="title"
+          variant="outlined"
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <Typography variant="body2" sx={{ marginTop: 1 }}>
+          start time: {firstTimestamp?.time ?? "null"}
+        </Typography>
+        <Typography variant="body2" sx={{ marginBottom: 1 }}>
+          end time: {secondTimestamp?.time ?? "null"}
+        </Typography>
+        <TextField
+          id="comment"
+          label="comment"
+          multiline
+          rows={3}
+          onChange={(event) => setDesc(event.target.value)}
+        />
 
-                <Button variant="contained" sx={{
-                    marginBlock: 1
-                }}
-                    disabled={firstTimestamp === null || secondTimestamp === null}
-                    onClick={() => {
-                        if (firstTimestamp === null || secondTimestamp === null) return
-                        const newAnnotation: Annotation = {
-                            title: title,
-                            startTime: firstTimestamp,
-                            endTime: secondTimestamp,
-                            comment: desc,
-                        }
+        <Button
+          variant="contained"
+          sx={{
+            marginBlock: 1,
+          }}
+          disabled={firstTimestamp === null || secondTimestamp === null}
+          onClick={() => {
+            if (firstTimestamp === null || secondTimestamp === null) return
+            const newAnnotation: Annotation = {
+              title: title,
+              startTime: firstTimestamp,
+              endTime: secondTimestamp,
+              comment: desc,
+              id: Date.now().toString(),
+            }
 
-                        setAnnotations((prev) => [...prev, newAnnotation])
+            setAnnotations((prev) => [...prev, newAnnotation])
 
-                        // reset creation & timestamps
-                        setCreatingtimestamps(false); 
-                        setFirstTimestamp(null);
-                        setSecondTimestamp(null);
-                        }
-                    }>
-                    create
-                </Button>
-            </CardContent>
-        </Card>
-    )
+            // reset creation & timestamps
+            setCreatingtimestamps(false)
+            setFirstTimestamp(null)
+            setSecondTimestamp(null)
+          }}
+        >
+          create
+        </Button>
+      </CardContent>
+    </Card>
+  )
 }

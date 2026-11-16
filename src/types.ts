@@ -1,8 +1,11 @@
+import type { PeakClassificationResults } from "./scripts/classification"
+
 export type Annotation = {
-    title: string;
-    startTime: SampleTimestamp;
-    endTime: SampleTimestamp;
-    comment: string;
+  title: string
+  startTime: SampleTimestamp
+  endTime: SampleTimestamp
+  comment: string
+  id: string
 }
 
 export interface SampleTimestamp {
@@ -18,4 +21,13 @@ export interface SensorSampleChunk {
 
 export interface CdatReadSummary {
   written: number
+}
+
+export type Stats = {
+  peaks: {
+    ch1: number
+    ch2: number
+  }
+  time: string
+  classifierResults: PeakClassificationResults
 }

@@ -13,6 +13,7 @@ export interface DetectedPeak {
   endIndex: number
   length: number
   maxValue: number
+  height: number
 }
 
 export interface ChannelPeakMaps {
@@ -41,7 +42,7 @@ export const ch2PeakDetectionOptions: Readonly<PeakDetectionOptions> =
 
 export const ch1PeakDetectionOptions: Readonly<PeakDetectionOptions> =
   Object.freeze({
-    triggerDeviation: 10,
+    triggerDeviation: 22,
     onsetDeviation: 3,
     returnDeviation: 3,
     lookbackSamples: 100,
@@ -58,6 +59,7 @@ interface ActivePeak {
   startIndex: number
   lastAboveIndex: number
   maxValue: number
+  baselineValue: number
   pendingBelow: Sample[]
 }
 
@@ -97,6 +99,7 @@ function scanChannel(
       endIndex: peak.lastAboveIndex,
       length: peak.lastAboveIndex - peak.startIndex,
       maxValue: peak.maxValue,
+      height: peak.maxValue - peak.baselineValue,
     })
   }
 
@@ -160,6 +163,7 @@ function scanChannel(
           startIndex: peakStartIndex,
           lastAboveIndex: index,
           maxValue: value,
+          baselineValue: baseline,
           pendingBelow: [],
         }
         continue

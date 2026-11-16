@@ -4,11 +4,10 @@ import Dashboard from "./views/dashboard/Dashboard"
 function App() {
   return (
     <>
-    <CssBaseline />
+      <CssBaseline />
       <Dashboard />
     </>
   )
-  
 }
 
 export default App

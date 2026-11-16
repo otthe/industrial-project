@@ -1,19 +1,20 @@
 import ReactECharts from "echarts-for-react"
 import { Box } from "@mui/material"
 import { forwardRef, useImperativeHandle, useMemo, useRef } from "react"
-import { formatSampleTime } from "../scripts/sampleTime"
-import type { SampleTimestamp, SensorSampleChunk } from "../types"
-import { useStore } from "jotai"
+import { formatSampleTime } from "../../scripts/sampleTime"
+import type { SampleTimestamp, SensorSampleChunk } from "../../types"
+import { useAtomValue, useStore } from "jotai"
 import {
+  chartHeightAtom,
   firstTimestampAtom,
   peakCountsAtom,
   secondTimestampAtom,
-} from "../atoms"
+} from "../../atoms"
 import {
   detectPeaks,
   type ChannelPeakMaps,
   type PeakDetectionOptions,
-} from "../scripts/peakDetection"
+} from "../../scripts/peakDetection"
 
 export interface SensorChartHandle {
   appendChunks(chunks: SensorSampleChunk[]): void
@@ -200,6 +201,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
     const viewedRangeRef = useRef<[number, number] | null>(null)
     const redrawTimerRef = useRef<number | null>(null)
     const store = useStore()
+    const chartHeight = useAtomValue(chartHeightAtom)
 
     function createSampleTimestamp(index: number): SampleTimestamp {
       return { time: formatSampleTime(index), index }
@@ -361,7 +363,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
           return runPeakDetection(fromIndex, toIndex, options)
         },
       }),
-      [],
+      [chartHeight],
     )
 
     // Static option: data is pushed imperatively, never through React props.
@@ -377,7 +379,12 @@ const SensorChart = forwardRef<SensorChartHandle>(
             formatter: (sampleIndex: number) => formatSampleTime(sampleIndex),
           },
         },
-        yAxis: { type: "value", name: "Value", min: 200, max: 1600 },
+        yAxis: {
+          type: "value",
+          name: "Value",
+          min: 200,
+          max: Math.round((chartHeight + 400) / 100) * 100,
+        },
         dataZoom: [
           { type: "inside", filterMode: "none" },
           {
@@ -395,7 +402,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
           { name: "CH2", type: "line", showSymbol: false, data: [] },
         ],
       }),
-      [],
+      [chartHeight],
     )
 
     const onEvents = {
