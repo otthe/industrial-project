@@ -3,9 +3,11 @@ import { Card, CardContent, Typography } from "@mui/material";
 interface StatisticBoxProps {
     title: string;
     items: (number | string)[];
+    textColor?: string;
+    titleSize?: number;
 }
 
-export default function StatisticBox({title, items}: StatisticBoxProps) {
+export default function StatisticBox({title, items, textColor = "black", titleSize = 20}: StatisticBoxProps) {
     return(
         <Card variant="outlined" sx={{
             textAlign: "left",
@@ -21,13 +23,14 @@ export default function StatisticBox({title, items}: StatisticBoxProps) {
                 height: "100%"
             }}>
                 <Typography variant="h3" sx={{
-                    fontSize: 20,
-                    fontWeight: "bold"
+                    fontSize: titleSize,
+                    fontWeight: "bold",
+                    color: textColor
                 }}>
                     {title}
                 </Typography>
                 {items.map((item, index) => 
-                    <Typography variant="body2" key={index}>
+                    <Typography variant="body2" key={index} sx={{ color: textColor}}>
                         {item}
                     </Typography>
                 )}

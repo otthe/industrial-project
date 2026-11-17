@@ -57,7 +57,7 @@ export default function Statistics({ data }: StatisticsProps) {
           </Grid>
 
           <Grid size={12}>
-            <p>Classification results</p>
+            <p>Classification results (Peaks)</p>
           </Grid>
           <Grid size={4}>
             <StatisticBox
@@ -84,6 +84,8 @@ export default function Statistics({ data }: StatisticsProps) {
             <StatisticBox
               title="Small ch1"
               items={[totalStats.classifierResults.ch1.small]}
+              textColor="gray"
+              titleSize={16}
             />
           </Grid>
 
@@ -91,6 +93,8 @@ export default function Statistics({ data }: StatisticsProps) {
             <StatisticBox
               title="Medium ch1"
               items={[totalStats.classifierResults.ch1.medium]}
+              textColor="gray"
+              titleSize={16}
             />
           </Grid>
 
@@ -98,6 +102,8 @@ export default function Statistics({ data }: StatisticsProps) {
             <StatisticBox
               title="Large ch1"
               items={[totalStats.classifierResults.ch1.large]}
+              textColor="gray"
+              titleSize={16}
             />
           </Grid>
         </Grid>
@@ -132,15 +138,15 @@ export default function Statistics({ data }: StatisticsProps) {
           <Grid size={4}>
             <StatisticBox title="Length" items={[length]} />
           </Grid>
-          <Grid size={6}>
+          <Grid size={4}>
             <StatisticBox title="CH1 peaks" items={[peakCounts.peaks.ch1]} />
           </Grid>
-          <Grid size={6}>
+          <Grid size={4}>
             <StatisticBox title="CH2 peaks" items={[peakCounts.peaks.ch2]} />
           </Grid>
 
           <Grid size={12}>
-            <p>Classification results</p>
+            <p>Classification results (Peaks)</p>
           </Grid>
           <Grid size={4}>
             <StatisticBox
@@ -167,6 +173,8 @@ export default function Statistics({ data }: StatisticsProps) {
             <StatisticBox
               title="Small ch1"
               items={[peakCounts.classifierResults.ch1.small]}
+              textColor="gray"
+              titleSize={16}
             />
           </Grid>
 
@@ -174,6 +182,8 @@ export default function Statistics({ data }: StatisticsProps) {
             <StatisticBox
               title="Medium ch1"
               items={[peakCounts.classifierResults.ch1.medium]}
+              textColor="gray"
+              titleSize={16}
             />
           </Grid>
 
@@ -181,6 +191,8 @@ export default function Statistics({ data }: StatisticsProps) {
             <StatisticBox
               title="Large ch1"
               items={[peakCounts.classifierResults.ch1.large]}
+              textColor="gray"
+              titleSize={16}
             />
           </Grid>
         </Grid>
