@@ -2,10 +2,10 @@ import { Card, CardContent, Typography } from "@mui/material";
 
 interface StatisticBoxProps {
     title: string;
-    value: number | string;
+    items: (number | string)[];
 }
 
-export default function StatisticBox({title, value}: StatisticBoxProps) {
+export default function StatisticBox({title, items}: StatisticBoxProps) {
     return(
         <Card variant="outlined" sx={{
             textAlign: "left",
@@ -26,9 +26,11 @@ export default function StatisticBox({title, value}: StatisticBoxProps) {
                 }}>
                     {title}
                 </Typography>
-                <Typography variant="body2">
-                    {value}
-                </Typography>
+                {items.map((item, index) => 
+                    <Typography variant="body2" key={index}>
+                        {item}
+                    </Typography>
+                )}
             </CardContent>
         </Card>
     )

@@ -47,43 +47,57 @@ export default function Statistics({ data }: StatisticsProps) {
         </Typography>
         <Grid container spacing={1}>
           <Grid size={4}>
-            <StatisticBox title="Peaks ch1" value={data.peaks.ch1} />
+            <StatisticBox title="Peaks ch1" items={[data.peaks.ch1]} />
           </Grid>
           <Grid size={4}>
-            <StatisticBox title="Peaks ch2" value={data.peaks.ch2} />
+            <StatisticBox title="Peaks ch2" items={[data.peaks.ch2]} />
           </Grid>
           <Grid size={4}>
-            <StatisticBox title="Operation length" value={data.time} />
+            <StatisticBox title="Operation length" items={[data.time]} />
           </Grid>
-          <Grid size={6}>
+
+          <Grid size={12}>
             <p>Classification results</p>
-            <StatisticBox
-              title="Small ch1"
-              value={totalStats.classifierResults.ch1.small}
-            />
+          </Grid>
+          <Grid size={4}>
             <StatisticBox
               title="Small ch2"
-              value={totalStats.classifierResults.ch2.small}
+              items={[totalStats.classifierResults.ch2.small]}
             />
           </Grid>
-          <Grid size={6}>
-            <StatisticBox
-              title="Medium ch1"
-              value={totalStats.classifierResults.ch1.medium}
-            />
+
+          <Grid size={4}>
             <StatisticBox
               title="Medium ch2"
-              value={totalStats.classifierResults.ch2.medium}
+              items={[totalStats.classifierResults.ch2.medium]}
             />
           </Grid>
-          <Grid size={6}>
-            <StatisticBox
-              title="Large ch1"
-              value={totalStats.classifierResults.ch1.large}
-            />
+
+          <Grid size={4}>
             <StatisticBox
               title="Large ch2"
-              value={totalStats.classifierResults.ch2.large}
+              items={[totalStats.classifierResults.ch2.large]}
+            />
+          </Grid>
+
+          <Grid size={4}>
+            <StatisticBox
+              title="Small ch1"
+              items={[totalStats.classifierResults.ch1.small]}
+            />
+          </Grid>
+
+          <Grid size={4}>
+            <StatisticBox
+              title="Medium ch1"
+              items={[totalStats.classifierResults.ch1.medium]}
+            />
+          </Grid>
+
+          <Grid size={4}>
+            <StatisticBox
+              title="Large ch1"
+              items={[totalStats.classifierResults.ch1.large]}
             />
           </Grid>
         </Grid>
@@ -110,49 +124,63 @@ export default function Statistics({ data }: StatisticsProps) {
         </Typography>
         <Grid container spacing={2}>
           <Grid size={4}>
-            <StatisticBox title="Starts" value={`${startTime} `} />
+            <StatisticBox title="Starts" items={[`${startTime} `]} />
           </Grid>
           <Grid size={4}>
-            <StatisticBox title="Ends" value={`${endTime}`} />
+            <StatisticBox title="Ends" items={[`${endTime}`]} />
           </Grid>
           <Grid size={4}>
-            <StatisticBox title="Length" value={length} />
+            <StatisticBox title="Length" items={[length]} />
           </Grid>
           <Grid size={6}>
-            <StatisticBox title="CH1 peaks" value={peakCounts.peaks.ch1} />
+            <StatisticBox title="CH1 peaks" items={[peakCounts.peaks.ch1]} />
           </Grid>
           <Grid size={6}>
-            <StatisticBox title="CH2 peaks" value={peakCounts.peaks.ch2} />
+            <StatisticBox title="CH2 peaks" items={[peakCounts.peaks.ch2]} />
           </Grid>
-          <Grid size={6}>
+
+          <Grid size={12}>
             <p>Classification results</p>
-            <StatisticBox
-              title="Small ch1"
-              value={peakCounts.classifierResults.ch1.small}
-            />
+          </Grid>
+          <Grid size={4}>
             <StatisticBox
               title="Small ch2"
-              value={peakCounts.classifierResults.ch2.small}
+              items={[peakCounts.classifierResults.ch2.small]}
             />
           </Grid>
-          <Grid size={6}>
-            <StatisticBox
-              title="Medium ch1"
-              value={peakCounts.classifierResults.ch1.medium}
-            />
+
+          <Grid size={4}>
             <StatisticBox
               title="Medium ch2"
-              value={peakCounts.classifierResults.ch2.medium}
+              items={[peakCounts.classifierResults.ch2.medium]}
             />
           </Grid>
-          <Grid size={6}>
-            <StatisticBox
-              title="Large ch1"
-              value={peakCounts.classifierResults.ch1.large}
-            />
+
+          <Grid size={4}>
             <StatisticBox
               title="Large ch2"
-              value={peakCounts.classifierResults.ch2.large}
+              items={[peakCounts.classifierResults.ch2.large]}
+            />
+          </Grid>
+
+          <Grid size={4}>
+            <StatisticBox
+              title="Small ch1"
+              items={[peakCounts.classifierResults.ch1.small]}
+            />
+          </Grid>
+
+          <Grid size={4}>
+            <StatisticBox
+              title="Medium ch1"
+              items={[peakCounts.classifierResults.ch1.medium]}
+            />
+          </Grid>
+
+          <Grid size={4}>
+            <StatisticBox
+              title="Large ch1"
+              items={[peakCounts.classifierResults.ch1.large]}
             />
           </Grid>
         </Grid>
