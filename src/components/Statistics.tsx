@@ -119,10 +119,41 @@ export default function Statistics({ data }: StatisticsProps) {
             <StatisticBox title="Length" value={length} />
           </Grid>
           <Grid size={6}>
-            <StatisticBox title="CH1 peaks" value={peakCounts?.ch1 ?? "—"} />
+            <StatisticBox title="CH1 peaks" value={peakCounts.peaks.ch1} />
           </Grid>
           <Grid size={6}>
-            <StatisticBox title="CH2 peaks" value={peakCounts?.ch2 ?? "—"} />
+            <StatisticBox title="CH2 peaks" value={peakCounts.peaks.ch2} />
+          </Grid>
+          <Grid size={6}>
+            <p>Classification results</p>
+            <StatisticBox
+              title="Small ch1"
+              value={peakCounts.classifierResults.ch1.small}
+            />
+            <StatisticBox
+              title="Small ch2"
+              value={peakCounts.classifierResults.ch2.small}
+            />
+          </Grid>
+          <Grid size={6}>
+            <StatisticBox
+              title="Medium ch1"
+              value={peakCounts.classifierResults.ch1.medium}
+            />
+            <StatisticBox
+              title="Medium ch2"
+              value={peakCounts.classifierResults.ch2.medium}
+            />
+          </Grid>
+          <Grid size={6}>
+            <StatisticBox
+              title="Large ch1"
+              value={peakCounts.classifierResults.ch1.large}
+            />
+            <StatisticBox
+              title="Large ch2"
+              value={peakCounts.classifierResults.ch2.large}
+            />
           </Grid>
         </Grid>
       </Box>

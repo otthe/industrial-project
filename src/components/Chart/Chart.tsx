@@ -15,6 +15,10 @@ import {
   type ChannelPeakMaps,
   type PeakDetectionOptions,
 } from "../../scripts/peakDetection"
+import {
+  classifyPeaks,
+  DEFAULT_CLASSIFICATION_RES,
+} from "../../scripts/classification"
 
 export interface SensorChartHandle {
   appendChunks(chunks: SensorSampleChunk[]): void
@@ -219,9 +223,11 @@ const SensorChart = forwardRef<SensorChartHandle>(
         options,
       )
       peakMapsRef.current = peaks
+      const areaClassifierResults = classifyPeaks(peaks)
       store.set(peakCountsAtom, {
-        ch1: peaks.ch1.size,
-        ch2: peaks.ch2.size,
+        peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
+        time: "",
+        classifierResults: areaClassifierResults[0],
       })
       chartRef.current?.getEchartsInstance().setOption({
         series: [
@@ -329,7 +335,11 @@ const SensorChart = forwardRef<SensorChartHandle>(
         clear() {
           chunksRef.current = []
           peakMapsRef.current = { ch1: new Map(), ch2: new Map() }
-          store.set(peakCountsAtom, null)
+          store.set(peakCountsAtom, {
+            peaks: { ch1: 0, ch2: 0 },
+            time: "00:00:00.00",
+            classifierResults: DEFAULT_CLASSIFICATION_RES,
+          })
           dataExtentRef.current = null
           viewedRangeRef.current = null
           if (redrawTimerRef.current !== null) {
