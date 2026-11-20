@@ -10,7 +10,7 @@ import {
   DialogTitle,
   FormControlLabel,
 } from "@mui/material"
-import { annotationsAtom, reportDialogAtom } from "../../atoms"
+import { annotationsAtom, dialogAtom } from "../../atoms"
 import AnnotationOption from "./AnnotationOption"
 import type { Annotation, SensorSampleChunk } from "../../types"
 import { openReport } from "./reportUtils"
@@ -20,13 +20,13 @@ interface ReportDialogProps {
 }
 
 function ReportDialog({ chunks }: ReportDialogProps) {
-  const [show, setShow] = useAtom(reportDialogAtom)
+  const [show, setShow] = useAtom(dialogAtom)
   const annotations = useAtomValue(annotationsAtom)
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
   const doClose = useCallback(() => {
-    setShow(false)
+    setShow("none")
   }, [setShow])
 
   const handleSelectionChange = useCallback((id: string, selected: boolean) => {
@@ -52,7 +52,7 @@ function ReportDialog({ chunks }: ReportDialogProps) {
   }
 
   return (
-    <Dialog open={show} onClose={doClose} maxWidth="lg" fullWidth>
+    <Dialog open={show === "report"} onClose={doClose} maxWidth="lg" fullWidth>
       <DialogTitle className={style.title}>Create report</DialogTitle>
 
       <DialogContent className={style.content}>

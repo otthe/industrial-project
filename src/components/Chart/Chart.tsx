@@ -1,6 +1,13 @@
 import ReactECharts from "echarts-for-react"
 import { Box } from "@mui/material"
-import { forwardRef, useImperativeHandle, useMemo, useRef } from "react"
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+} from "react"
 import { formatSampleTime } from "../../scripts/sampleTime"
 import type { SampleTimestamp, SensorSampleChunk } from "../../types"
 import { useAtomValue, useStore } from "jotai"
@@ -8,6 +15,7 @@ import {
   chartHeightAtom,
   firstTimestampAtom,
   peakCountsAtom,
+  peakDetectionSettingsAtom,
   secondTimestampAtom,
 } from "../../atoms"
 import {
@@ -25,10 +33,11 @@ export interface SensorChartHandle {
   clear(): void
   setViewRange(startIndex: number, endIndex: number): void
   setChannelVisible(channel: "CH1" | "CH2", visible: boolean): void
+  setMarkerLinesVisible(channel: "CH1" | "CH2", visible: boolean): void
   detectPeaks(
     fromIndex: number,
     toIndex: number,
-    options?: Partial<PeakDetectionOptions>,
+    options: { ch1: PeakDetectionOptions; ch2: PeakDetectionOptions },
   ): ChannelPeakMaps
 }
 
@@ -78,6 +87,24 @@ function createPeakMarkerData(peaks: ChannelPeakMaps["ch1"]) {
       },
     ],
   ])
+}
+
+function createPeakMarkerSeries(
+  channel: "CH1" | "CH2",
+  peaks: ChannelPeakMaps["ch1"],
+  visible: boolean,
+) {
+  const color = channel === "CH1" ? "#5470c6" : "#cc7575"
+  return {
+    name: channel,
+    markLine: {
+      silent: true,
+      symbol: "none",
+      label: { show: true, color },
+      lineStyle: { color, type: "solid" },
+      data: visible ? createPeakMarkerData(peaks) : [],
+    },
+  }
 }
 
 // Min/max decimation across a sorted list of chunks.
@@ -195,12 +222,14 @@ function decimate(
 
 const SensorChart = forwardRef<SensorChartHandle>(
   function SensorChart(_props, ref) {
+    const peakOptions = useAtomValue(peakDetectionSettingsAtom)
     const chartRef = useRef<ReactECharts>(null)
     const chunksRef = useRef<SensorSampleChunk[]>([])
     const peakMapsRef = useRef<ChannelPeakMaps>({
       ch1: new Map(),
       ch2: new Map(),
     })
+    const markerLinesVisibleRef = useRef({ CH1: false, CH2: false })
     const dataExtentRef = useRef<[number, number] | null>(null)
     const viewedRangeRef = useRef<[number, number] | null>(null)
     const redrawTimerRef = useRef<number | null>(null)
@@ -211,50 +240,54 @@ const SensorChart = forwardRef<SensorChartHandle>(
       return { time: formatSampleTime(index), index }
     }
 
-    const runPeakDetection = (
-      startIndex: number,
-      endIndex: number,
-      options?: Partial<PeakDetectionOptions>,
-    ) => {
-      const peaks = detectPeaks(
-        chunksRef.current,
-        startIndex,
-        endIndex,
-        options,
-      )
-      peakMapsRef.current = peaks
-      const areaClassifierResults = classifyPeaks(peaks)
-      store.set(peakCountsAtom, {
-        peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
-        time: "",
-        classifierResults: areaClassifierResults[0],
-      })
-      chartRef.current?.getEchartsInstance().setOption({
-        series: [
-          {
-            name: "CH1",
-            markLine: {
-              silent: true,
-              symbol: "none",
-              label: { show: true, color: "#5470c6" },
-              lineStyle: { color: "#5470c6", type: "solid" },
-              data: createPeakMarkerData(peaks.ch1),
-            },
-          },
-          {
-            name: "CH2",
-            markLine: {
-              silent: true,
-              symbol: "none",
-              label: { show: true, color: "#cc7575" },
-              lineStyle: { color: "#cc7575", type: "solid" },
-              data: createPeakMarkerData(peaks.ch2),
-            },
-          },
-        ],
-      })
-      return peaks
-    }
+    const runPeakDetection = useCallback(
+      (
+        startIndex: number,
+        endIndex: number,
+        options: { ch1: PeakDetectionOptions; ch2: PeakDetectionOptions },
+      ) => {
+        const peaks = detectPeaks(
+          chunksRef.current,
+          startIndex,
+          endIndex,
+          options,
+        )
+        peakMapsRef.current = peaks
+        const areaClassifierResults = classifyPeaks(peaks)
+        store.set(peakCountsAtom, {
+          peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
+          time: "",
+          classifierResults: areaClassifierResults[0],
+        })
+        chartRef.current?.getEchartsInstance().setOption({
+          series: [
+            createPeakMarkerSeries(
+              "CH1",
+              peaks.ch1,
+              markerLinesVisibleRef.current.CH1,
+            ),
+            createPeakMarkerSeries(
+              "CH2",
+              peaks.ch2,
+              markerLinesVisibleRef.current.CH2,
+            ),
+          ],
+        })
+        return peaks
+      },
+      [store],
+    )
+
+    useEffect(() => {
+      const range = viewedRangeRef.current
+      if (range !== null) {
+        runPeakDetection(
+          Math.min(range[0], range[1]),
+          Math.max(range[0], range[1]),
+          peakOptions,
+        )
+      }
+    }, [peakOptions, runPeakDetection])
 
     const updateViewedArea = () => {
       const range = viewedRangeRef.current
@@ -263,7 +296,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
       const endIndex = Math.max(range[0], range[1])
       store.set(firstTimestampAtom, createSampleTimestamp(startIndex))
       store.set(secondTimestampAtom, createSampleTimestamp(endIndex))
-      runPeakDetection(startIndex, endIndex)
+      runPeakDetection(startIndex, endIndex, peakOptions)
     }
 
     const redraw = () => {
@@ -367,6 +400,20 @@ const SensorChart = forwardRef<SensorChartHandle>(
           chartRef.current?.getEchartsInstance().dispatchAction({
             type: visible ? "legendSelect" : "legendUnSelect",
             name: channel,
+          })
+        },
+        setMarkerLinesVisible(channel, visible) {
+          markerLinesVisibleRef.current[channel] = visible
+          chartRef.current?.getEchartsInstance().setOption({
+            series: [
+              createPeakMarkerSeries(
+                channel,
+                channel === "CH1"
+                  ? peakMapsRef.current.ch1
+                  : peakMapsRef.current.ch2,
+                visible,
+              ),
+            ],
           })
         },
         detectPeaks(fromIndex, toIndex, options) {

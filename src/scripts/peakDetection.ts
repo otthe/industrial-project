@@ -7,6 +7,7 @@ export interface PeakDetectionOptions {
   lookbackSamples: number
   baselineLearningRate: number
   endConfirmationSamples: number
+  stuckPeakDurationIndices: number
 }
 
 export interface DetectedPeak {
@@ -20,35 +21,6 @@ export interface ChannelPeakMaps {
   ch1: Map<number, DetectedPeak>
   ch2: Map<number, DetectedPeak>
 }
-
-/**
- * Tune paremeters accordingly:
- * triggertDeviation: The minimum deviation from the baseline to consider a peak has started.
- * onsetDeviation: The maximum deviation from the baseline to consider a sample as part of the peak onset.
- * returnDeviation: The maximum deviation from the baseline to consider a sample as part of the peak return.
- * lookbackSamples: The number of previous samples to consider when determining the peak onset.
- * baselineLearningRate: The rate at which the baseline is updated based on new samples.
- * endConfirmationSamples: The number of consecutive samples below the return deviation required to confirm the end of a peak.
- */
-export const ch2PeakDetectionOptions: Readonly<PeakDetectionOptions> =
-  Object.freeze({
-    triggerDeviation: 60,
-    onsetDeviation: 3,
-    returnDeviation: 10,
-    lookbackSamples: 8,
-    baselineLearningRate: 0.01,
-    endConfirmationSamples: 3,
-  })
-
-export const ch1PeakDetectionOptions: Readonly<PeakDetectionOptions> =
-  Object.freeze({
-    triggerDeviation: 22,
-    onsetDeviation: 3,
-    returnDeviation: 3,
-    lookbackSamples: 100,
-    baselineLearningRate: 0.01,
-    endConfirmationSamples: 1,
-  })
 
 interface Sample {
   index: number
@@ -146,6 +118,17 @@ function scanChannel(
           activePeak.pendingBelow = []
           activePeak.lastAboveIndex = index
           activePeak.maxValue = Math.max(activePeak.maxValue, value)
+          if (
+            index - activePeak.startIndex >=
+            options.stuckPeakDurationIndices
+          ) {
+            recordPeak(activePeak)
+            baseline = value
+            activePeak = null
+            historyCount = 0
+            historyCursor = 0
+            remember({ index, value })
+          }
         }
         continue
       }
@@ -187,14 +170,14 @@ export function detectPeaks(
   chunks: SensorSampleChunk[],
   fromIndex: number,
   toIndex: number,
-  options: Partial<PeakDetectionOptions> = {},
+  options: { ch1: PeakDetectionOptions; ch2: PeakDetectionOptions },
 ): ChannelPeakMaps {
   if (!Number.isFinite(fromIndex) || !Number.isFinite(toIndex)) {
     throw new RangeError("Peak detection indices must be finite numbers")
   }
 
-  const detectionOptions = { ...ch2PeakDetectionOptions, ...options }
-  const ch1DetectionOptions = { ...ch1PeakDetectionOptions, ...options }
+  const detectionOptions = options.ch2
+  const ch1DetectionOptions = options.ch1
 
   const startIndex = Math.min(fromIndex, toIndex)
   const endIndex = Math.max(fromIndex, toIndex)

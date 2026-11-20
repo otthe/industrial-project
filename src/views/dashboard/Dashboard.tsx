@@ -4,12 +4,13 @@ import SensorChart from "../../components/Chart/Chart"
 import Notes from "../../components/Notes"
 import Statistics from "../../components/Statistics"
 import { AppBar, Box, Stack, Toolbar, Typography } from "@mui/material"
-import { useRef, useState } from "react"
-import { useAtom, useSetAtom } from "jotai"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import type { SensorChartHandle } from "../../components/Chart/Chart"
 import type { SensorSampleChunk } from "../../types"
 import {
   chartHeightAtom,
+  peakDetectionSettingsAtom,
   resetSensorSelectionAtom,
   totalStatsAtom,
 } from "../../atoms"
@@ -25,8 +26,11 @@ import {
   classifyPeaks,
   DEFAULT_CLASSIFICATION_RES,
 } from "../../scripts/classification"
+import SettingsButton from "../../components/Settings/SettingsButton"
+import { Settings } from "../../components/Settings/Settings"
 
 export default function Dashboard() {
+  const peakOptions = useAtomValue(peakDetectionSettingsAtom)
   const [hasStartedProcessing, setHasStartedProcessing] = useState(false)
   const [totalStats, setTotalStats] = useAtom(totalStatsAtom)
   const setChartHeight = useSetAtom(chartHeightAtom)
@@ -39,6 +43,11 @@ export default function Dashboard() {
     CH1: true,
     CH2: true,
   })
+  const [markerLinesVisible, setMarkerLinesVisible] =
+    useState<ChannelVisibility>({
+      CH1: false,
+      CH2: false,
+    })
 
   function handleVisibilityChange(channel: Channel, checked: boolean) {
     setVisible((current) => ({
@@ -49,7 +58,16 @@ export default function Dashboard() {
     chartRef.current?.setChannelVisible(channel, checked)
   }
 
-  const countTotalStats = () => {
+  function handleMarkerLinesChange(channel: Channel, checked: boolean) {
+    setMarkerLinesVisible((current) => ({
+      ...current,
+      [channel]: checked,
+    }))
+
+    chartRef.current?.setMarkerLinesVisible(channel, checked)
+  }
+
+  const countTotalStats = useCallback(() => {
     const dataChunks = chunksRef.current
     const nonEmptyChunks = dataChunks.filter(
       (chunk) => chunk.indices.length > 0,
@@ -59,15 +77,19 @@ export default function Dashboard() {
     const firstIndex = nonEmptyChunks[0].indices[0]
     const lastChunk = nonEmptyChunks[nonEmptyChunks.length - 1]
     const lastIndex = lastChunk.indices[lastChunk.indices.length - 1]
-    const peaks = detectPeaks(dataChunks, firstIndex, lastIndex)
+    const peaks = detectPeaks(dataChunks, firstIndex, lastIndex, peakOptions)
     const [classifierResults, maxHeight] = classifyPeaks(peaks)
     setChartHeight(maxHeight)
     setTotalStats({
       peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
       time: formatSampleTime(lastIndex - firstIndex),
-      classifierResults: classifierResults,
+      classifierResults,
     })
-  }
+  }, [peakOptions, setChartHeight, setTotalStats])
+
+  useEffect(() => {
+    countTotalStats()
+  }, [countTotalStats])
 
   return (
     <Box
@@ -80,6 +102,7 @@ export default function Dashboard() {
       }}
     >
       <ReportDialog chunks={chunks} />
+      <Settings />
       <AppBar position="static" sx={{ bgcolor: "white" }}>
         <Toolbar
           sx={{
@@ -122,6 +145,7 @@ export default function Dashboard() {
               onProcessingComplete={countTotalStats}
             />
             <CreateReportButton />
+            <SettingsButton />
           </div>
         </Toolbar>
       </AppBar>
@@ -176,6 +200,8 @@ export default function Dashboard() {
               <ChannelControls
                 visible={visible}
                 onChange={handleVisibilityChange}
+                markerLinesVisible={markerLinesVisible}
+                onMarkerLinesChange={handleMarkerLinesChange}
               />
             </Box>
           </Box>
