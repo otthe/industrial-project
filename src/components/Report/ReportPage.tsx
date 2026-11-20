@@ -211,7 +211,7 @@ export default function ReportPage({
       <style>{printStyles}</style>
       <main className="report-page">
         <header className="report-header">
-          <h1>Sensor Event Report</h1>
+          <h1>Operation Report</h1>
           <button
             className="report-print-button"
             onClick={onPrint}
@@ -244,7 +244,7 @@ export default function ReportPage({
         </section>
 
         <section className="report-section">
-          <h2>Selected Annotations ({annotations.length})</h2>
+          <h2>Annotations ({annotations.length})</h2>
           {annotations.map((annotation, index) => (
             <article className="report-annotation" key={annotation.id}>
               <div className="report-chart">
