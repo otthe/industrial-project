@@ -1,12 +1,11 @@
 import StaticSensorChart from "../Chart/StaticChart"
-import type { Annotation, SensorSampleChunk } from "../../types"
-import Statistics from "../Statistics"
-import { useAtomValue } from "jotai"
-import { totalStatsAtom } from "../../atoms"
+import type { Annotation, SensorSampleChunk, Stats } from "../../types"
 
 interface ReportPageProps {
   annotations: Annotation[]
   chunks: SensorSampleChunk[]
+  annotationStats: Stats[]
+  totalStats: Stats
   onPrint: () => void
 }
 
@@ -75,10 +74,34 @@ const printStyles = `
   }
 
   .report-statistics {
-    padding: 20px;
+    padding: 16px 20px;
     border-radius: 4px;
     background: #e9ecef;
-    color: #6c757d;
+    color: #333;
+  }
+
+  .report-statistics h2 {
+    margin: 0 0 12px;
+  }
+
+  .report-operation-length {
+    margin: 0 0 12px;
+  }
+
+  .report-statistics table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .report-statistics th,
+  .report-statistics td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #ced4da;
+  }
+
+  .report-statistics thead th {
+    font-weight: 700;
   }
 
   .report-annotation {
@@ -133,13 +156,55 @@ const printStyles = `
   }
 `
 
+function StatisticsSummary({ stats }: { stats: Stats }) {
+  return (
+    <>
+      <p className="report-operation-length">
+        <strong>Operation length:</strong> {stats.time}
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Attribute</th>
+            <th scope="col">CH1</th>
+            <th scope="col">CH2</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Peaks</th>
+            <td>{stats.peaks.ch1}</td>
+            <td>{stats.peaks.ch2}</td>
+          </tr>
+          <tr>
+            <th scope="row">Small</th>
+            <td>{stats.classifierResults.ch1.small}</td>
+            <td>{stats.classifierResults.ch2.small}</td>
+          </tr>
+          <tr>
+            <th scope="row">Medium</th>
+            <td>{stats.classifierResults.ch1.medium}</td>
+            <td>{stats.classifierResults.ch2.medium}</td>
+          </tr>
+          <tr>
+            <th scope="row">Large</th>
+            <td>{stats.classifierResults.ch1.large}</td>
+            <td>{stats.classifierResults.ch2.large}</td>
+          </tr>
+        </tbody>
+      </table>
+    </>
+  )
+}
+
 export default function ReportPage({
   annotations,
   chunks,
+  annotationStats,
+  totalStats,
   onPrint,
 }: ReportPageProps) {
   const extent = getDataExtent(chunks)
-  const stats = useAtomValue(totalStatsAtom)
 
   return (
     <>
@@ -175,21 +240,13 @@ export default function ReportPage({
 
         <section className="report-section report-statistics">
           <h2>Statistics</h2>
-          <Statistics data={stats} />
-          <p>Statistics will be loaded here...</p>
+          <StatisticsSummary stats={totalStats} />
         </section>
 
         <section className="report-section">
           <h2>Selected Annotations ({annotations.length})</h2>
-          {annotations.map((annotation) => (
+          {annotations.map((annotation, index) => (
             <article className="report-annotation" key={annotation.id}>
-              <h3>{annotation.title}</h3>
-              <time>
-                {annotation.startTime.time} - {annotation.endTime.time}
-              </time>
-              <div className="report-comment">
-                {annotation.comment || "No additional comment provided."}
-              </div>
               <div className="report-chart">
                 <StaticSensorChart
                   chunks={chunks}
@@ -199,6 +256,17 @@ export default function ReportPage({
                   height={250}
                 />
               </div>
+              <h3>{annotation.title}</h3>
+              <time>
+                {annotation.startTime.time} - {annotation.endTime.time}
+              </time>
+              <div className="report-comment">
+                {annotation.comment || "No additional comment provided."}
+              </div>
+              <section className="report-statistics">
+                <h2>Statistics</h2>
+                <StatisticsSummary stats={annotationStats[index]} />
+              </section>
             </article>
           ))}
         </section>

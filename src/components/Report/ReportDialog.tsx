@@ -10,7 +10,12 @@ import {
   DialogTitle,
   FormControlLabel,
 } from "@mui/material"
-import { annotationsAtom, dialogAtom } from "../../atoms"
+import {
+  annotationsAtom,
+  dialogAtom,
+  peakDetectionSettingsAtom,
+  totalStatsAtom,
+} from "../../atoms"
 import AnnotationOption from "./AnnotationOption"
 import type { Annotation, SensorSampleChunk } from "../../types"
 import { openReport } from "./reportUtils"
@@ -22,6 +27,8 @@ interface ReportDialogProps {
 function ReportDialog({ chunks }: ReportDialogProps) {
   const [show, setShow] = useAtom(dialogAtom)
   const annotations = useAtomValue(annotationsAtom)
+  const peakDetectionOptions = useAtomValue(peakDetectionSettingsAtom)
+  const totalStats = useAtomValue(totalStatsAtom)
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
@@ -47,7 +54,12 @@ function ReportDialog({ chunks }: ReportDialogProps) {
     const selectedAnnotations = annotations.filter((a: Annotation) =>
       selectedIds.has(a.id),
     )
-    openReport({ annotations: selectedAnnotations, chunks })
+    openReport({
+      annotations: selectedAnnotations,
+      chunks,
+      peakDetectionOptions,
+      totalStats,
+    })
     console.log("Selected annotation IDs:", [...selectedIds])
   }
 

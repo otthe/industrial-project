@@ -1,19 +1,48 @@
 import { createRoot } from "react-dom/client"
 import { createElement } from "react"
-import type { Annotation, SensorSampleChunk } from "../../types"
+import type { Annotation, SensorSampleChunk, Stats } from "../../types"
+import { classifyPeaks } from "../../scripts/classification"
+import { detectPeaks } from "../../scripts/peakDetection"
+import { formatSampleTime } from "../../scripts/sampleTime"
 import ReportPage from "./ReportPage"
 
 export interface ReportData {
   annotations: Annotation[]
   chunks: SensorSampleChunk[]
+  peakDetectionOptions: Parameters<typeof detectPeaks>[3]
+  totalStats: Stats
 }
 
-export const openReport = ({ annotations, chunks }: ReportData) => {
+export const openReport = ({
+  annotations,
+  chunks,
+  peakDetectionOptions,
+  totalStats,
+}: ReportData) => {
   const reportWindow = window.open("", "_blank")
   if (!reportWindow) {
     window.alert("The report window was blocked. Allow pop-ups and try again.")
     return
   }
+
+  const annotationStats = annotations.map((annotation) => {
+    const fromIndex = Math.min(
+      annotation.startTime.index,
+      annotation.endTime.index,
+    )
+    const toIndex = Math.max(
+      annotation.startTime.index,
+      annotation.endTime.index,
+    )
+    const peaks = detectPeaks(chunks, fromIndex, toIndex, peakDetectionOptions)
+    const [classifierResults] = classifyPeaks(peaks)
+
+    return {
+      peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
+      time: formatSampleTime(toIndex - fromIndex),
+      classifierResults,
+    }
+  })
 
   reportWindow.document.title = "Sensor Event Report"
   reportWindow.document.body.style.margin = "0"
@@ -23,6 +52,8 @@ export const openReport = ({ annotations, chunks }: ReportData) => {
     createElement(ReportPage, {
       annotations,
       chunks,
+      annotationStats,
+      totalStats,
       onPrint: () => reportWindow.print(),
     }),
   )
