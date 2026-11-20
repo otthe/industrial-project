@@ -64,7 +64,7 @@ export const peakDetectionSettingsAtom = atom<{
     returnDeviation: 10,
     lookbackSamples: 8,
     baselineLearningRate: 0.01,
-    endConfirmationSamples: 3,
+    endConfirmationSamples: 2,
     stuckPeakDurationIndices: 7000,
   },
 })
