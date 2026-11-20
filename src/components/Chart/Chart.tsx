@@ -50,6 +50,9 @@ interface DataZoomEvent {
 }
 
 type Point = [number, number]
+type IndexRange = [number, number]
+
+const PEAK_CONTEXT_INDICES = 4000
 
 function lowerBound(arr: Float64Array, value: number) {
   let lo = 0
@@ -114,6 +117,7 @@ function decimate(
   from: number,
   to: number,
   pixels: number,
+  peaks: ChannelPeakMaps["ch1"],
 ): Point[] {
   if (chunks.length === 0 || to <= from || pixels <= 0) {
     return []
@@ -121,6 +125,25 @@ function decimate(
 
   const bucketWidth = (to - from) / pixels
   const out: Point[] = []
+  const peakRanges: IndexRange[] = []
+  for (const [startIndex, peak] of peaks) {
+    const range: IndexRange = [
+      Math.max(from, startIndex - PEAK_CONTEXT_INDICES),
+      Math.min(to, peak.endIndex + PEAK_CONTEXT_INDICES),
+    ]
+    if (range[0] <= range[1]) peakRanges.push(range)
+  }
+  peakRanges.sort((first, second) => first[0] - second[0])
+
+  const mergedPeakRanges: IndexRange[] = []
+  for (const range of peakRanges) {
+    const previousRange = mergedPeakRanges[mergedPeakRanges.length - 1]
+    if (previousRange && range[0] <= previousRange[1]) {
+      previousRange[1] = Math.max(previousRange[1], range[1])
+    } else {
+      mergedPeakRanges.push(range)
+    }
+  }
 
   let ci = 0
   let i = 0
@@ -194,6 +217,42 @@ function decimate(
     return []
   }
 
+  let peakRangeIndex = 0
+  for (const chunk of chunks) {
+    const indices = chunk.indices
+    if (indices.length === 0) continue
+
+    let sampleIndex = 0
+    while (
+      sampleIndex < indices.length &&
+      peakRangeIndex < mergedPeakRanges.length
+    ) {
+      const [rangeStart, rangeEnd] = mergedPeakRanges[peakRangeIndex]
+      if (indices[sampleIndex] < rangeStart) {
+        sampleIndex = lowerBound(indices, rangeStart)
+        continue
+      }
+      if (indices[sampleIndex] > rangeEnd) {
+        peakRangeIndex++
+        continue
+      }
+
+      while (sampleIndex < indices.length && indices[sampleIndex] <= rangeEnd) {
+        if (indices[sampleIndex] >= rangeStart) {
+          out.push([indices[sampleIndex], chunk[channel][sampleIndex]])
+        }
+        sampleIndex++
+      }
+      if (
+        sampleIndex === indices.length &&
+        indices[indices.length - 1] < rangeEnd
+      ) {
+        break
+      }
+      peakRangeIndex++
+    }
+  }
+
   // Varmistetaan, että ensimmäinen ja viimeinen todellinen näyte säilyvät.
   out.push(firstPoint, lastPoint)
 
@@ -229,6 +288,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
       ch1: new Map(),
       ch2: new Map(),
     })
+    const peakDetectionDirtyRef = useRef(false)
     const markerLinesVisibleRef = useRef({ CH1: false, CH2: false })
     const dataExtentRef = useRef<[number, number] | null>(null)
     const viewedRangeRef = useRef<[number, number] | null>(null)
@@ -253,6 +313,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
           options,
         )
         peakMapsRef.current = peaks
+        peakDetectionDirtyRef.current = false
         const areaClassifierResults = classifyPeaks(peaks)
         store.set(peakCountsAtom, {
           peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
@@ -278,17 +339,6 @@ const SensorChart = forwardRef<SensorChartHandle>(
       [store],
     )
 
-    useEffect(() => {
-      const range = viewedRangeRef.current
-      if (range !== null) {
-        runPeakDetection(
-          Math.min(range[0], range[1]),
-          Math.max(range[0], range[1]),
-          peakOptions,
-        )
-      }
-    }, [peakOptions, runPeakDetection])
-
     const updateViewedArea = () => {
       const range = viewedRangeRef.current
       if (range === null) return
@@ -299,13 +349,16 @@ const SensorChart = forwardRef<SensorChartHandle>(
       runPeakDetection(startIndex, endIndex, peakOptions)
     }
 
-    const redraw = () => {
+    const redraw = useCallback(() => {
       redrawTimerRef.current = null
       const chart = chartRef.current?.getEchartsInstance()
       const extent = dataExtentRef.current
       if (!chart || !extent) return
 
       const [from, to] = viewedRangeRef.current ?? extent
+      if (peakDetectionDirtyRef.current) {
+        runPeakDetection(Math.min(from, to), Math.max(from, to), peakOptions)
+      }
       const pixels = Math.max(200, chart.getWidth())
 
       chart.setOption({
@@ -313,20 +366,49 @@ const SensorChart = forwardRef<SensorChartHandle>(
         series: [
           {
             name: "CH1",
-            data: decimate(chunksRef.current, "ch1", from, to, pixels),
+            data: decimate(
+              chunksRef.current,
+              "ch1",
+              from,
+              to,
+              pixels,
+              peakMapsRef.current.ch1,
+            ),
           },
           {
             name: "CH2",
-            data: decimate(chunksRef.current, "ch2", from, to, pixels),
+            data: decimate(
+              chunksRef.current,
+              "ch2",
+              from,
+              to,
+              pixels,
+              peakMapsRef.current.ch2,
+            ),
           },
         ],
       })
-    }
+    }, [peakOptions, runPeakDetection])
 
-    const scheduleRedraw = (delay: number) => {
-      if (redrawTimerRef.current !== null) return
-      redrawTimerRef.current = window.setTimeout(redraw, delay)
-    }
+    const scheduleRedraw = useCallback(
+      (delay: number) => {
+        if (redrawTimerRef.current !== null) return
+        redrawTimerRef.current = window.setTimeout(redraw, delay)
+      },
+      [redraw],
+    )
+
+    useEffect(() => {
+      const range = viewedRangeRef.current
+      if (range !== null) {
+        runPeakDetection(
+          Math.min(range[0], range[1]),
+          Math.max(range[0], range[1]),
+          peakOptions,
+        )
+        scheduleRedraw(40)
+      }
+    }, [peakOptions, runPeakDetection, scheduleRedraw])
 
     useImperativeHandle(
       ref,
@@ -344,6 +426,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
             chunksRef.current.push(chunk)
             const first = chunk.indices[0]
             const last = chunk.indices[chunk.indices.length - 1]
+            peakDetectionDirtyRef.current = true
             if (dataExtentRef.current === null) {
               dataExtentRef.current = [first, last]
             } else {
@@ -368,6 +451,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
         clear() {
           chunksRef.current = []
           peakMapsRef.current = { ch1: new Map(), ch2: new Map() }
+          peakDetectionDirtyRef.current = false
           store.set(peakCountsAtom, {
             peaks: { ch1: 0, ch2: 0 },
             time: "00:00:00.00",
@@ -420,7 +504,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
           return runPeakDetection(fromIndex, toIndex, options)
         },
       }),
-      [chartHeight],
+      [chartHeight, peakOptions, runPeakDetection, scheduleRedraw],
     )
 
     // Static option: data is pushed imperatively, never through React props.
