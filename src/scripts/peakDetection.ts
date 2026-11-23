@@ -36,6 +36,7 @@ interface ActivePeak {
 }
 
 function lowerBound(indices: Float64Array, value: number) {
+  // Find the first sample whose index is at least the requested range start.
   let low = 0
   let high = indices.length
   while (low < high) {
@@ -53,7 +54,9 @@ function scanChannel(
   endIndex: number,
   options: PeakDetectionOptions,
 ) {
+  // Detector state is continuous across chunks, but starts fresh for each scan range.
   const peaks = new Map<number, DetectedPeak>()
+  // Recent non-active samples are kept to estimate where a detected peak began.
   const history: Sample[] = new Array(options.lookbackSamples)
   let historyCount = 0
   let historyCursor = 0
@@ -61,12 +64,14 @@ function scanChannel(
   let activePeak: ActivePeak | null = null
 
   const remember = (sample: Sample) => {
+    // Overwrite the oldest sample once the fixed-size lookback ring is full.
     history[historyCursor] = sample
     historyCursor = (historyCursor + 1) % history.length
     historyCount = Math.min(historyCount + 1, history.length)
   }
 
   const recordPeak = (peak: ActivePeak) => {
+    // Use the onset index as the stable key for marker display and counting.
     peaks.set(peak.startIndex, {
       endIndex: peak.lastAboveIndex,
       length: peak.lastAboveIndex - peak.startIndex,
@@ -78,6 +83,7 @@ function scanChannel(
   let chunkIndex = 0
   while (chunkIndex < chunks.length) {
     const indices = chunks[chunkIndex].indices
+    // Skip complete chunks before the requested range.
     if (indices.length !== 0 && indices[indices.length - 1] >= startIndex) {
       break
     }
@@ -89,6 +95,7 @@ function scanChannel(
     if (chunk.indices.length === 0) continue
     if (chunk.indices[0] > endIndex) break
     const values = chunk[channel]
+    // Chunks are sorted, so binary search avoids rescanning samples before the range.
     let sampleIndex = lowerBound(chunk.indices, startIndex)
 
     for (; sampleIndex < chunk.indices.length; sampleIndex++) {
@@ -97,16 +104,19 @@ function scanChannel(
       const value = values[sampleIndex]
 
       if (baseline === null) {
+        // A scan begins by assuming its first in-range sample is the baseline.
         baseline = value
       }
 
       if (activePeak !== null) {
         if (value <= baseline + options.returnDeviation) {
+          // Wait for the configured number of return samples before ending the peak.
           activePeak.pendingBelow.push({ index, value })
           if (
             activePeak.pendingBelow.length >= options.endConfirmationSamples
           ) {
             recordPeak(activePeak)
+            // Only confirmed return samples are allowed to move the baseline.
             for (const pending of activePeak.pendingBelow) {
               baseline +=
                 (pending.value - baseline) * options.baselineLearningRate
@@ -115,6 +125,7 @@ function scanChannel(
             activePeak = null
           }
         } else {
+          // A rebound means the earlier below-threshold samples were part of the peak.
           activePeak.pendingBelow = []
           activePeak.lastAboveIndex = index
           activePeak.maxValue = Math.max(activePeak.maxValue, value)
@@ -122,6 +133,7 @@ function scanChannel(
             index - activePeak.startIndex >=
             options.stuckPeakDurationIndices
           ) {
+            // Cap an unusually long peak, then re-anchor the detector at this sample.
             recordPeak(activePeak)
             baseline = value
             activePeak = null
@@ -134,11 +146,13 @@ function scanChannel(
       }
 
       if (value - baseline >= options.triggerDeviation) {
+        // A sufficiently large positive deviation starts a peak.
         let peakStartIndex = index
         for (let offset = 1; offset <= historyCount; offset++) {
           const historyPosition =
             (historyCursor - offset + history.length) % history.length
           const previous = history[historyPosition]
+          // Extend onset backward through recent samples above the onset threshold.
           if (previous.value <= baseline + options.onsetDeviation) break
           peakStartIndex = previous.index
         }
@@ -152,6 +166,8 @@ function scanChannel(
         continue
       }
 
+      // Learn ordinary values slowly. Downward values always adjust the baseline,
+      // while positive values only do so when they are below the peak trigger.
       if (value - baseline < options.triggerDeviation) {
         baseline += (value - baseline) * options.baselineLearningRate
       }
@@ -159,6 +175,7 @@ function scanChannel(
     }
   }
 
+  // A peak still active at the range end is recorded rather than discarded.
   if (activePeak !== null) {
     recordPeak(activePeak)
   }
@@ -172,6 +189,7 @@ export function detectPeaks(
   toIndex: number,
   options: { ch1: PeakDetectionOptions; ch2: PeakDetectionOptions },
 ): ChannelPeakMaps {
+  // Reject invalid ranges before they reach binary search and channel scanning.
   if (!Number.isFinite(fromIndex) || !Number.isFinite(toIndex)) {
     throw new RangeError("Peak detection indices must be finite numbers")
   }
@@ -182,6 +200,7 @@ export function detectPeaks(
   const startIndex = Math.min(fromIndex, toIndex)
   const endIndex = Math.max(fromIndex, toIndex)
 
+  // Scan each sensor independently because each channel has its own thresholds.
   return {
     ch1: scanChannel(chunks, "ch1", startIndex, endIndex, ch1DetectionOptions),
     ch2: scanChannel(chunks, "ch2", startIndex, endIndex, detectionOptions),

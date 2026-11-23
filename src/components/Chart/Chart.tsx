@@ -53,6 +53,7 @@ type Point = [number, number]
 type IndexRange = [number, number]
 
 const PEAK_CONTEXT_INDICES = 4000
+const PEAK_DETECTION_DEBOUNCE_MS = 1000
 
 function lowerBound(arr: Float64Array, value: number) {
   let lo = 0
@@ -293,6 +294,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
     const dataExtentRef = useRef<[number, number] | null>(null)
     const viewedRangeRef = useRef<[number, number] | null>(null)
     const redrawTimerRef = useRef<number | null>(null)
+    const peakDetectionTimerRef = useRef<number | null>(null)
     const store = useStore()
     const chartHeight = useAtomValue(chartHeightAtom)
 
@@ -300,6 +302,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
       return { time: formatSampleTime(index), index }
     }
 
+    // Replace the visible area's counts and markers with a fresh scan.
     const runPeakDetection = useCallback(
       (
         startIndex: number,
@@ -339,6 +342,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
       [store],
     )
 
+    // Update the visible time labels immediately; defer the expensive scan.
     const updateViewedArea = () => {
       const range = viewedRangeRef.current
       if (range === null) return
@@ -346,8 +350,34 @@ const SensorChart = forwardRef<SensorChartHandle>(
       const endIndex = Math.max(range[0], range[1])
       store.set(firstTimestampAtom, createSampleTimestamp(startIndex))
       store.set(secondTimestampAtom, createSampleTimestamp(endIndex))
-      runPeakDetection(startIndex, endIndex, peakOptions)
     }
+
+    // Zoom events fire continuously while dragging; scan only after they settle.
+    const schedulePeakDetection = useCallback(() => {
+      if (peakDetectionTimerRef.current !== null) {
+        window.clearTimeout(peakDetectionTimerRef.current)
+      }
+
+      peakDetectionTimerRef.current = window.setTimeout(() => {
+        peakDetectionTimerRef.current = null
+        const range = viewedRangeRef.current
+        if (range === null) return
+        runPeakDetection(
+          Math.min(range[0], range[1]),
+          Math.max(range[0], range[1]),
+          peakOptions,
+        )
+      }, PEAK_DETECTION_DEBOUNCE_MS)
+    }, [peakOptions, runPeakDetection])
+
+    useEffect(
+      () => () => {
+        if (peakDetectionTimerRef.current !== null) {
+          window.clearTimeout(peakDetectionTimerRef.current)
+        }
+      },
+      [],
+    )
 
     const redraw = useCallback(() => {
       redrawTimerRef.current = null
@@ -356,7 +386,11 @@ const SensorChart = forwardRef<SensorChartHandle>(
       if (!chart || !extent) return
 
       const [from, to] = viewedRangeRef.current ?? extent
-      if (peakDetectionDirtyRef.current) {
+      // If zooming is in progress, its debounced scan will include newly appended data.
+      if (
+        peakDetectionDirtyRef.current &&
+        peakDetectionTimerRef.current === null
+      ) {
         runPeakDetection(Math.min(from, to), Math.max(from, to), peakOptions)
       }
       const pixels = Math.max(200, chart.getWidth())
@@ -399,6 +433,10 @@ const SensorChart = forwardRef<SensorChartHandle>(
     )
 
     useEffect(() => {
+      if (peakDetectionTimerRef.current !== null) {
+        window.clearTimeout(peakDetectionTimerRef.current)
+        peakDetectionTimerRef.current = null
+      }
       const range = viewedRangeRef.current
       if (range !== null) {
         runPeakDetection(
@@ -462,6 +500,10 @@ const SensorChart = forwardRef<SensorChartHandle>(
           if (redrawTimerRef.current !== null) {
             window.clearTimeout(redrawTimerRef.current)
             redrawTimerRef.current = null
+          }
+          if (peakDetectionTimerRef.current !== null) {
+            window.clearTimeout(peakDetectionTimerRef.current)
+            peakDetectionTimerRef.current = null
           }
           chartRef.current?.getEchartsInstance().setOption({
             series: [
@@ -568,6 +610,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
           ]
         }
         updateViewedArea()
+        schedulePeakDetection()
         scheduleRedraw(40)
       },
     }
