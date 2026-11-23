@@ -152,7 +152,7 @@ function scanChannel(
         continue
       }
 
-      if (Math.abs(value - baseline) < options.triggerDeviation) {
+      if (value - baseline < options.triggerDeviation) {
         baseline += (value - baseline) * options.baselineLearningRate
       }
       remember({ index, value })
