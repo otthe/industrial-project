@@ -1,5 +1,6 @@
 import StaticSensorChart from "../Chart/StaticChart"
 import type { Annotation, SensorSampleChunk, Stats } from "../../types"
+import { countVolume } from "../../scripts/predictVolume"
 
 interface ReportPageProps {
   annotations: Annotation[]
@@ -162,6 +163,14 @@ function StatisticsSummary({ stats }: { stats: Stats }) {
     <>
       <p className="report-operation-length">
         <strong>Operation length:</strong> {stats.time}
+      </p>
+      <p className="tumor-volume">
+        <strong>Tumor volume:</strong>{" "}
+        {countVolume({
+          sm: stats.classifierResults.ch2.small,
+          md: stats.classifierResults.ch2.medium,
+          lg: stats.classifierResults.ch2.large,
+        }).toFixed(3) + "ml"}
       </p>
       <table>
         <thead>

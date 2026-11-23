@@ -9,6 +9,7 @@ import {
   totalStatsAtom,
 } from "../atoms"
 import { formatSampleTime } from "../scripts/sampleTime"
+import { countVolume } from "../scripts/predictVolume"
 
 interface StatisticsProps {
   data?: Stats
@@ -106,6 +107,18 @@ export default function Statistics({ data }: StatisticsProps) {
               titleSize={16}
             />
           </Grid>
+          <Grid size={4}>
+            <StatisticBox
+              title="Total tumor volume"
+              items={[
+                countVolume({
+                  sm: totalStats.classifierResults.ch2.small,
+                  md: totalStats.classifierResults.ch2.medium,
+                  lg: totalStats.classifierResults.ch2.large,
+                }),
+              ]}
+            />
+          </Grid>
         </Grid>
       </Box>
     )
@@ -144,7 +157,18 @@ export default function Statistics({ data }: StatisticsProps) {
           <Grid size={4}>
             <StatisticBox title="CH2 peaks" items={[peakCounts.peaks.ch2]} />
           </Grid>
-
+          <Grid size={4}>
+            <StatisticBox
+              title="Tumor volume"
+              items={[
+                countVolume({
+                  sm: peakCounts.classifierResults.ch2.small,
+                  md: peakCounts.classifierResults.ch2.medium,
+                  lg: peakCounts.classifierResults.ch2.large,
+                }),
+              ]}
+            />
+          </Grid>
           <Grid size={12}>
             <p>Classification results (Peaks)</p>
           </Grid>
