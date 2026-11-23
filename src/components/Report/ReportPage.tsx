@@ -4,6 +4,7 @@ import type { Annotation, SensorSampleChunk, Stats } from "../../types"
 interface ReportPageProps {
   annotations: Annotation[]
   chunks: SensorSampleChunk[]
+  reportTitle: string
   annotationStats: Stats[]
   totalStats: Stats
   onPrint: () => void
@@ -200,6 +201,7 @@ function StatisticsSummary({ stats }: { stats: Stats }) {
 export default function ReportPage({
   annotations,
   chunks,
+  reportTitle,
   annotationStats,
   totalStats,
   onPrint,
@@ -211,7 +213,7 @@ export default function ReportPage({
       <style>{printStyles}</style>
       <main className="report-page">
         <header className="report-header">
-          <h1>Operation Report</h1>
+          <h1>{reportTitle}</h1>
           <button
             className="report-print-button"
             onClick={onPrint}

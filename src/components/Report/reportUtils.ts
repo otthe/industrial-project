@@ -9,6 +9,7 @@ import ReportPage from "./ReportPage"
 export interface ReportData {
   annotations: Annotation[]
   chunks: SensorSampleChunk[]
+  reportTitle: string
   peakDetectionOptions: Parameters<typeof detectPeaks>[3]
   totalStats: Stats
 }
@@ -16,6 +17,7 @@ export interface ReportData {
 export const openReport = ({
   annotations,
   chunks,
+  reportTitle,
   peakDetectionOptions,
   totalStats,
 }: ReportData) => {
@@ -44,7 +46,7 @@ export const openReport = ({
     }
   })
 
-  reportWindow.document.title = "Sensor Event Report"
+  reportWindow.document.title = reportTitle
   reportWindow.document.body.style.margin = "0"
   const rootElement = reportWindow.document.createElement("div")
   reportWindow.document.body.replaceChildren(rootElement)
@@ -52,6 +54,7 @@ export const openReport = ({
     createElement(ReportPage, {
       annotations,
       chunks,
+      reportTitle,
       annotationStats,
       totalStats,
       onPrint: () => reportWindow.print(),

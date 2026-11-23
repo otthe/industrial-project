@@ -9,6 +9,7 @@ import {
   DialogContentText,
   DialogTitle,
   FormControlLabel,
+  TextField,
 } from "@mui/material"
 import {
   annotationsAtom,
@@ -31,6 +32,9 @@ function ReportDialog({ chunks }: ReportDialogProps) {
   const totalStats = useAtomValue(totalStatsAtom)
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [reportName, setReportName] = useState("")
+  const trimmedReportName = reportName.trim()
+  const reportTitle = `${trimmedReportName} - Operation Report`
 
   const doClose = useCallback(() => {
     setShow("none")
@@ -57,6 +61,7 @@ function ReportDialog({ chunks }: ReportDialogProps) {
     openReport({
       annotations: selectedAnnotations,
       chunks,
+      reportTitle,
       peakDetectionOptions,
       totalStats,
     })
@@ -71,6 +76,19 @@ function ReportDialog({ chunks }: ReportDialogProps) {
         <DialogContentText>
           Select events to be included in the report
         </DialogContentText>
+        <TextField
+          label="Report name"
+          value={reportName}
+          onChange={(event) => setReportName(event.target.value)}
+          helperText={
+            trimmedReportName
+              ? `Report title and suggested filename: ${reportTitle}`
+              : "Enter a name for the report and suggested filename."
+          }
+          required
+          fullWidth
+          sx={{ mt: 2, mb: 2 }}
+        />
         {[...annotations].map((ann) => (
           <FormControlLabel
             className={style.annotationControl}
@@ -108,6 +126,7 @@ function ReportDialog({ chunks }: ReportDialogProps) {
             color="secondary"
             variant="contained"
             style={{ border: "1px solid rgb(174, 37, 174)" }}
+            disabled={!trimmedReportName}
           >
             Create
           </Button>
