@@ -13,6 +13,7 @@ import {
 } from "@mui/material"
 import {
   annotationsAtom,
+  classificationSettingsAtom,
   dialogAtom,
   peakDetectionSettingsAtom,
   totalStatsAtom,
@@ -28,6 +29,7 @@ interface ReportDialogProps {
 function ReportDialog({ chunks }: ReportDialogProps) {
   const [show, setShow] = useAtom(dialogAtom)
   const annotations = useAtomValue(annotationsAtom)
+  const classificationOptions = useAtomValue(classificationSettingsAtom)
   const peakDetectionOptions = useAtomValue(peakDetectionSettingsAtom)
   const totalStats = useAtomValue(totalStatsAtom)
 
@@ -63,6 +65,7 @@ function ReportDialog({ chunks }: ReportDialogProps) {
       chunks,
       reportTitle,
       peakDetectionOptions,
+      classificationOptions,
       totalStats,
     })
     console.log("Selected annotation IDs:", [...selectedIds])

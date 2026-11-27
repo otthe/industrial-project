@@ -9,6 +9,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import type { SensorChartHandle } from "../../components/Chart/Chart"
 import type { SensorSampleChunk } from "../../types"
 import {
+  classificationSettingsAtom,
   chartHeightAtom,
   peakDetectionSettingsAtom,
   resetSensorSelectionAtom,
@@ -31,6 +32,7 @@ import { Settings } from "../../components/Settings/Settings"
 
 export default function Dashboard() {
   const peakOptions = useAtomValue(peakDetectionSettingsAtom)
+  const classificationOptions = useAtomValue(classificationSettingsAtom)
   const [hasStartedProcessing, setHasStartedProcessing] = useState(false)
   const [totalStats, setTotalStats] = useAtom(totalStatsAtom)
   const setChartHeight = useSetAtom(chartHeightAtom)
@@ -78,14 +80,17 @@ export default function Dashboard() {
     const lastChunk = nonEmptyChunks[nonEmptyChunks.length - 1]
     const lastIndex = lastChunk.indices[lastChunk.indices.length - 1]
     const peaks = detectPeaks(dataChunks, firstIndex, lastIndex, peakOptions)
-    const [classifierResults, maxHeight] = classifyPeaks(peaks)
+    const [classifierResults, maxHeight] = classifyPeaks(
+      peaks,
+      classificationOptions,
+    )
     setChartHeight(maxHeight)
     setTotalStats({
       peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
       time: formatSampleTime(lastIndex - firstIndex),
       classifierResults,
     })
-  }, [peakOptions, setChartHeight, setTotalStats])
+  }, [classificationOptions, peakOptions, setChartHeight, setTotalStats])
 
   useEffect(() => {
     countTotalStats()

@@ -1,6 +1,10 @@
 import { atom } from "jotai"
 import type { Annotation, SampleTimestamp, Stats } from "./types"
-import { DEFAULT_CLASSIFICATION_RES } from "./scripts/classification"
+import {
+  DEFAULT_CLASSIFICATION_OPTIONS,
+  DEFAULT_CLASSIFICATION_RES,
+  type ClassificationOptions,
+} from "./scripts/classification"
 import type { PeakDetectionOptions } from "./scripts/peakDetection"
 
 export const creatingTimestampAtom = atom<boolean>(false)
@@ -68,3 +72,7 @@ export const peakDetectionSettingsAtom = atom<{
     stuckPeakDurationIndices: 7000,
   },
 })
+
+export const classificationSettingsAtom = atom<ClassificationOptions>(
+  DEFAULT_CLASSIFICATION_OPTIONS,
+)

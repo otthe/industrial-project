@@ -12,6 +12,7 @@ import { formatSampleTime } from "../../scripts/sampleTime"
 import type { SampleTimestamp, SensorSampleChunk } from "../../types"
 import { useAtomValue, useStore } from "jotai"
 import {
+  classificationSettingsAtom,
   chartHeightAtom,
   firstTimestampAtom,
   peakCountsAtom,
@@ -283,6 +284,7 @@ function decimate(
 const SensorChart = forwardRef<SensorChartHandle>(
   function SensorChart(_props, ref) {
     const peakOptions = useAtomValue(peakDetectionSettingsAtom)
+    const classificationOptions = useAtomValue(classificationSettingsAtom)
     const chartRef = useRef<ReactECharts>(null)
     const chunksRef = useRef<SensorSampleChunk[]>([])
     const peakMapsRef = useRef<ChannelPeakMaps>({
@@ -317,7 +319,10 @@ const SensorChart = forwardRef<SensorChartHandle>(
         )
         peakMapsRef.current = peaks
         peakDetectionDirtyRef.current = false
-        const areaClassifierResults = classifyPeaks(peaks)
+        const areaClassifierResults = classifyPeaks(
+          peaks,
+          classificationOptions,
+        )
         store.set(peakCountsAtom, {
           peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
           time: "",
@@ -339,7 +344,7 @@ const SensorChart = forwardRef<SensorChartHandle>(
         })
         return peaks
       },
-      [store],
+      [classificationOptions, store],
     )
 
     // Update the visible time labels immediately; defer the expensive scan.

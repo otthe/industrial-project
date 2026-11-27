@@ -5,11 +5,20 @@ export const DEFAULT_CLASSIFICATION_RES = {
   ch2: { small: 0, medium: 0, large: 0 },
 }
 
-const LARGE2 = 800
-const MEDIUM2 = 230
+export interface ChannelClassificationOptions {
+  mediumThreshold: number
+  largeThreshold: number
+}
 
-const LARGE1 = 225
-const MEDIUM1 = 88
+export interface ClassificationOptions {
+  ch1: ChannelClassificationOptions
+  ch2: ChannelClassificationOptions
+}
+
+export const DEFAULT_CLASSIFICATION_OPTIONS: ClassificationOptions = {
+  ch1: { mediumThreshold: 88, largeThreshold: 225 },
+  ch2: { mediumThreshold: 230, largeThreshold: 800 },
+}
 
 export interface PeakClassificationCounts {
   small: number
@@ -24,6 +33,7 @@ export interface PeakClassificationResults {
 
 export function classifyPeaks(
   peaks: ChannelPeakMaps,
+  options: ClassificationOptions = DEFAULT_CLASSIFICATION_OPTIONS,
 ): [PeakClassificationResults, number] {
   let maxHeight = 1600
   const counts: PeakClassificationResults = {
@@ -34,9 +44,9 @@ export function classifyPeaks(
     if (maxHeight < peak.height) {
       maxHeight = peak.height
     }
-    if (peak.height < MEDIUM1) {
+    if (peak.height < options.ch1.mediumThreshold) {
       counts.ch1.small++
-    } else if (peak.height <= LARGE1) {
+    } else if (peak.height <= options.ch1.largeThreshold) {
       counts.ch1.medium++
     } else {
       counts.ch1.large++
@@ -47,9 +57,9 @@ export function classifyPeaks(
     if (maxHeight < peak.height) {
       maxHeight = peak.height
     }
-    if (peak.height < MEDIUM2) {
+    if (peak.height < options.ch2.mediumThreshold) {
       counts.ch2.small++
-    } else if (peak.height <= LARGE2) {
+    } else if (peak.height <= options.ch2.largeThreshold) {
       counts.ch2.medium++
     } else {
       counts.ch2.large++

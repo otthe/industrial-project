@@ -1,7 +1,10 @@
 import { createRoot } from "react-dom/client"
 import { createElement } from "react"
 import type { Annotation, SensorSampleChunk, Stats } from "../../types"
-import { classifyPeaks } from "../../scripts/classification"
+import {
+  classifyPeaks,
+  type ClassificationOptions,
+} from "../../scripts/classification"
 import { detectPeaks } from "../../scripts/peakDetection"
 import { formatSampleTime } from "../../scripts/sampleTime"
 import ReportPage from "./ReportPage"
@@ -11,6 +14,7 @@ export interface ReportData {
   chunks: SensorSampleChunk[]
   reportTitle: string
   peakDetectionOptions: Parameters<typeof detectPeaks>[3]
+  classificationOptions: ClassificationOptions
   totalStats: Stats
 }
 
@@ -19,6 +23,7 @@ export const openReport = ({
   chunks,
   reportTitle,
   peakDetectionOptions,
+  classificationOptions,
   totalStats,
 }: ReportData) => {
   const reportWindow = window.open("", "_blank")
@@ -37,7 +42,7 @@ export const openReport = ({
       annotation.endTime.index,
     )
     const peaks = detectPeaks(chunks, fromIndex, toIndex, peakDetectionOptions)
-    const [classifierResults] = classifyPeaks(peaks)
+    const [classifierResults] = classifyPeaks(peaks, classificationOptions)
 
     return {
       peaks: { ch1: peaks.ch1.size, ch2: peaks.ch2.size },
