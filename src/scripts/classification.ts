@@ -31,6 +31,12 @@ export interface PeakClassificationResults {
   ch2: PeakClassificationCounts
 }
 
+/**
+ * Classifies peaks based on their height and the provided classification options.
+ * @param peaks - The peaks to classify, organized by channel.
+ * @param options - The classification options for each channel.
+ * @returns A tuple containing the classification results and the maximum peak height found.
+ */
 export function classifyPeaks(
   peaks: ChannelPeakMaps,
   options: ClassificationOptions = DEFAULT_CLASSIFICATION_OPTIONS,

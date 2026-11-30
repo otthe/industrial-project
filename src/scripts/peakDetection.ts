@@ -35,6 +35,12 @@ interface ActivePeak {
   pendingBelow: Sample[]
 }
 
+/**
+ * Finds the index of the first sample in a sorted array of indices that is greater than or equal to a specified value.
+ * @param indices - A sorted array of sample indices.
+ * @param value - The value to compare against the sample indices.
+ * @returns The index of the first sample in the array that is greater than or equal to the specified value, or the length of the array if no such sample exists.
+ */
 function lowerBound(indices: Float64Array, value: number) {
   // Find the first sample whose index is at least the requested range start.
   let low = 0
@@ -47,6 +53,15 @@ function lowerBound(indices: Float64Array, value: number) {
   return low
 }
 
+/**
+ * Scans a single channel of sensor data for peaks within a specified index range, using the provided peak detection options.
+ * @param chunks - An array of sensor sample chunks containing the data to be scanned.
+ * @param channel - The channel to scan, either "ch1" or "ch2".
+ * @param startIndex - The starting index of the range to scan for peaks.
+ * @param endIndex - The ending index of the range to scan for peaks.
+ * @param options - The peak detection options that define the criteria for detecting peaks.
+ * @returns A map of detected peaks, where the key is the start index of the peak and the value is the corresponding DetectedPeak object.
+ */
 function scanChannel(
   chunks: SensorSampleChunk[],
   channel: "ch1" | "ch2",
@@ -63,6 +78,10 @@ function scanChannel(
   let baseline: number | null = null
   let activePeak: ActivePeak | null = null
 
+  /**
+   * Stores a sample in the history buffer, overwriting the oldest sample if the buffer is full.
+   * @param sample - The sample to be stored in the history buffer.
+   */
   const remember = (sample: Sample) => {
     // Overwrite the oldest sample once the fixed-size lookback ring is full.
     history[historyCursor] = sample
@@ -70,6 +89,10 @@ function scanChannel(
     historyCount = Math.min(historyCount + 1, history.length)
   }
 
+  /**
+   * Records a detected peak in the peaks map, using the start index as the key and the DetectedPeak object as the value.
+   * @param peak - The active peak to be recorded in the peaks map.
+   */
   const recordPeak = (peak: ActivePeak) => {
     // Use the onset index as the stable key for marker display and counting.
     peaks.set(peak.startIndex, {
@@ -183,6 +206,14 @@ function scanChannel(
   return peaks
 }
 
+/**
+ * Detects peaks in sensor data across two channels within a specified index range, using the provided peak detection options for each channel.
+ * @param chunks - An array of sensor sample chunks containing the data to be scanned.
+ * @param fromIndex - The starting index of the range to scan for peaks.
+ * @param toIndex - The ending index of the range to scan for peaks.
+ * @param options - An object containing the peak detection options for each channel.
+ * @returns A ChannelPeakMaps object containing the detected peaks for each channel, where the key is the start index of the peak and the value is the corresponding DetectedPeak object.
+ */
 export function detectPeaks(
   chunks: SensorSampleChunk[],
   fromIndex: number,

@@ -15,6 +15,7 @@ export const peakCountsAtom = atom<Stats>({
   time: "00:00:00.00",
   classifierResults: DEFAULT_CLASSIFICATION_RES,
 })
+
 export const annotationsAtom = atom<Annotation[]>([])
 
 export const dialogAtom = atom<"report" | "none" | "settings">("none")

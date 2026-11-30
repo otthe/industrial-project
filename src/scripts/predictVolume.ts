@@ -6,6 +6,13 @@ interface predictVolumeProps {
   large: number
 }
 
+/**
+ * Predicts the volume of a sample based on the number of detected peaks in different size categories.
+ * The function calculates a score based on the number of medium and large peaks relative to the total number of peaks.
+ * It then determines the concentration level (medium or high) based on this score and uses predefined constants to estimate the volume.
+ * @param param0 - An object containing the counts of small, medium, and large peaks.
+ * @returns The estimated volume of the sample.
+ */
 export const predictVolume = ({
   small,
   medium,
